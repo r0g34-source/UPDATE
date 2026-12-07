@@ -9,6 +9,10 @@
   <title>Enkapta App · Explorar</title>
   
   <link rel="icon" type="image/png" href="assets/replica/logo-enkapta.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/agents-map.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets/agents-map.js"></script>
 
   <style>
     /* Reset & Base */
@@ -3516,7 +3520,7 @@
         </div>
 
         <!-- Agent 10: PROJECTS GROUP -->
-        <div class="agent-row" data-role="agencia" data-location="miranda" data-verified="true" data-stock="comprar" onclick="window.location.href='propiedad.html'">
+        <div class="agent-row" data-role="agencia" data-location="miranda" data-verified="true" data-stock="comprar" onclick="window.location.href='perfil-realtor.html'">
           <div class="agent-avatar">
             <img src="assets/replica/agent-projects-group.png" alt="PROJECTS GROUP">
           </div>
@@ -3533,6 +3537,46 @@
           <svg class="agent-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
         </div>
 
+      </div>
+
+      <!-- VIEW F: AGENTES INTERACTIVE MAP VIEW -->
+      <div id="view-agents-map" class="view-agents-map">
+        <div class="agents-map-topbar">
+          <div class="agents-map-zones">
+            <button type="button" class="map-zone-pill active" data-zone="caracas" onclick="EnkaptaAgentsViews.focusZone('caracas')">Caracas</button>
+            <button type="button" class="map-zone-pill" data-zone="venezuela" onclick="EnkaptaAgentsViews.focusZone('venezuela')">Todo el país</button>
+          </div>
+          <button type="button" class="map-recenter-btn" onclick="EnkaptaAgentsViews.fitVisibleAgents()" title="Centrar en agentes visibles">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div id="agents-leaflet-map"></div>
+
+        <!-- Floating Preview Card for Selected Agent -->
+        <div id="agent-map-preview" class="agent-map-preview">
+          <div class="amp-top">
+            <img id="amp-avatar" src="assets/realtors/carlos.jpg" alt="Agente" class="amp-avatar">
+            <div class="amp-info">
+              <div class="amp-name-row">
+                <span id="amp-name" class="amp-name">Agente</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF7900" stroke-width="2.5" style="flex-shrink:0;"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <div id="amp-meta" class="amp-meta">Broker · Caracas</div>
+              <div id="amp-zone" class="amp-zone">Altamira · 52 propiedades</div>
+            </div>
+            <button type="button" class="amp-close" onclick="EnkaptaAgentsViews.closePreview()" title="Cerrar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="amp-actions">
+            <a href="perfil-realtor.html" class="amp-btn-primary">Ver perfil</a>
+            <a id="amp-wa-btn" href="https://wa.me/584248407372" target="_blank" rel="noopener noreferrer" class="amp-btn-secondary">WhatsApp ↗</a>
+          </div>
+        </div>
       </div>
 
     </main>
@@ -3900,7 +3944,8 @@
   <!-- INTERACTIVE SWITCHER LOGIC -->
   <script>
     let currentMainTab = 'props';
-    let currentPropView = 'large'; // 'large', 'grid', 'list', 'map'
+    let currentPropView = 'large'; // 'large', 'grid', 'map'
+    let currentAgentView = 'large'; // 'large', 'grid', 'map'
     let currentKeyword = 'all';
 
     let currentAgentKeyword = 'all';
@@ -3908,80 +3953,87 @@
     let selectedAgentStock = 'all';
     let selectedAgentLocations = [];
 
+    function syncViewSwitcherButtons(mode) {
+      ['large', 'grid', 'map'].forEach(m => {
+        const btn = document.getElementById('btn-mode-' + m);
+        if (btn) btn.classList.toggle('active', m === mode);
+      });
+    }
+
+    function hideAllContentViews() {
+      ['view-large', 'view-grid', 'view-map', 'view-agents', 'view-agents-map'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      const container = document.getElementById('content-container');
+      if (container) container.classList.remove('map-mode-active');
+    }
+
     function switchMainTab(tab) {
       currentMainTab = tab;
       const tabProps = document.getElementById('tab-props');
       const tabAgents = document.getElementById('tab-agents');
       const mainTabsSeg = document.getElementById('mainTabsSegmented');
       const resultsBar = document.getElementById('results-bar');
-      const viewAgents = document.getElementById('view-agents');
+      const gridBtn = document.getElementById('btn-mode-grid');
       const chipsProps = document.getElementById('keyword-chips-props');
       const chipsAgents = document.getElementById('keyword-chips-agents');
+
+      if (resultsBar) resultsBar.style.display = 'flex';
 
       if (tab === 'props') {
         tabProps.classList.add('active');
         tabAgents.classList.remove('active');
         if (mainTabsSeg) mainTabsSeg.classList.remove('agents-active');
-        resultsBar.style.display = 'flex';
+        if (gridBtn) gridBtn.style.display = 'flex';
         if (chipsProps) chipsProps.style.display = 'block';
         if (chipsAgents) chipsAgents.style.display = 'none';
-        viewAgents.style.display = 'none';
         switchView(currentPropView);
-        executeFilter();
       } else {
         tabAgents.classList.add('active');
         tabProps.classList.remove('active');
         if (mainTabsSeg) mainTabsSeg.classList.add('agents-active');
-        resultsBar.style.display = 'none';
+        if (gridBtn) gridBtn.style.display = 'none';
         if (chipsProps) chipsProps.style.display = 'none';
         if (chipsAgents) chipsAgents.style.display = 'block';
-        
-        // Hide all prop views
-        const vLarge = document.getElementById('view-large');
-        const vGrid = document.getElementById('view-grid');
-        const vMap = document.getElementById('view-map');
-        if (vLarge) vLarge.style.display = 'none';
-        if (vGrid) vGrid.style.display = 'none';
-        if (vMap) vMap.style.display = 'none';
-        
-        viewAgents.style.display = 'flex';
-        executeAgentFilter();
+        if (currentAgentView === 'grid') currentAgentView = 'large';
+        switchView(currentAgentView);
       }
     }
 
     function switchView(mode) {
-      if (currentMainTab !== 'props') {
-        switchMainTab('props');
-      }
-      currentPropView = mode;
+      if (currentMainTab === 'agents' && mode === 'grid') mode = 'large';
+      syncViewSwitcherButtons(mode);
+      hideAllContentViews();
+      const container = document.getElementById('content-container');
 
-      // Update button active states
-      ['large', 'grid', 'map'].forEach(m => {
-        const btn = document.getElementById('btn-mode-' + m);
-        if (btn) {
-          if (m === mode) {
-            btn.classList.add('active');
-          } else {
-            btn.classList.remove('active');
-          }
+      if (currentMainTab === 'agents') {
+        currentAgentView = mode;
+        const vList = document.getElementById('view-agents');
+        const vMap = document.getElementById('view-agents-map');
+
+        if (mode === 'map' && vMap) {
+          vMap.style.display = 'block';
+          if (container) container.classList.add('map-mode-active');
+        } else if (vList) {
+          vList.style.display = 'flex';
         }
-      });
+        executeAgentFilter(mode === 'map');
+        return;
+      }
 
-      // Hide all
+      currentPropView = mode;
       const vLarge = document.getElementById('view-large');
       const vGrid = document.getElementById('view-grid');
       const vMap = document.getElementById('view-map');
-      if (vLarge) vLarge.style.display = 'none';
-      if (vGrid) vGrid.style.display = 'none';
-      if (vMap) vMap.style.display = 'none';
 
-      // Show selected
       if (mode === 'large' && vLarge) {
         vLarge.style.display = 'flex';
       } else if (mode === 'grid' && vGrid) {
         vGrid.style.display = 'grid';
       } else if (mode === 'map' && vMap) {
         vMap.style.display = 'block';
+        if (container) container.classList.add('map-mode-active');
       }
 
       if (typeof executeFilter === 'function') {
@@ -3996,6 +4048,10 @@
       switchMainTab('agents');
       openAgentFilterModal();
     } else if (urlParams.get('tab') === 'agents') {
+      const modeParam = urlParams.get('mode');
+      if (modeParam && ['large', 'map'].includes(modeParam)) {
+        currentAgentView = modeParam;
+      }
       switchMainTab('agents');
       const roleParam = urlParams.get('role');
       if (roleParam) {
@@ -4010,7 +4066,7 @@
           document.querySelectorAll('#agent-filter-sheet button[id^="btn-agent-role"]').forEach(b => b.classList.remove('active'));
           roleBtn.classList.add('active');
         }
-        executeAgentFilter();
+        executeAgentFilter(currentAgentView === 'map');
       }
     } else if (urlParams.get('mode')) {
       switchView(urlParams.get('mode'));
@@ -4137,9 +4193,10 @@
       closeAgentFilterModal();
     }
 
-    function executeAgentFilter() {
+    function executeAgentFilter(fitMap = false) {
       const searchVal = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
       const rows = document.querySelectorAll('.agent-row');
+      let visibleCount = 0;
 
       rows.forEach(row => {
         const text = row.textContent.toLowerCase();
@@ -4183,7 +4240,19 @@
         }
 
         row.style.display = match ? 'flex' : 'none';
+        if (match) visibleCount++;
       });
+
+      if (typeof EnkaptaAgentsViews !== 'undefined') {
+        EnkaptaAgentsViews.syncViews({ activeMode: currentAgentView, fitMap });
+      }
+
+      if (currentMainTab === 'agents') {
+        const resCountEl = document.querySelector('.results-count');
+        if (resCountEl) {
+          resCountEl.innerText = `${visibleCount} ${visibleCount === 1 ? 'Agente' : 'Agentes'}`;
+        }
+      }
     }
 
     function togglePill(btn) {
@@ -4541,9 +4610,10 @@
       });
     });
 
-    // Ensure all agents navigate to perfil-realtor.html
+    // Ensure all agents navigate to perfil-realtor.html (override legacy inline onclick)
     document.querySelectorAll('.agent-row').forEach(el => {
       el.style.cursor = 'pointer';
+      el.removeAttribute('onclick');
       el.addEventListener('click', () => {
         window.location.href = 'perfil-realtor.html';
       });

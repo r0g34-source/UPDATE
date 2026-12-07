@@ -3684,18 +3684,23 @@
       const barPrice = document.querySelector('.prop-bar-price');
       if (barPrice) barPrice.textContent = formattedPrice;
 
+      const isRent = prop.negocio === 'Alquiler' || (prop.category || '').toLowerCase().includes('alquiler');
+      const muniVal = prop.municipio || prop.municipality || prop.city || '';
+      const stateVal = prop.estado || prop.state || '';
+      const computedLoc = prop.location || [prop.sector, muniVal, stateVal].filter(Boolean).join(', ') || 'Venezuela';
+
       const period = document.querySelector('.prop-price-period');
       if (period) {
-        period.textContent = prop.negocio === 'Alquiler' ? '/ Alquiler' : '/ Venta';
+        period.textContent = isRent ? '/ Alquiler' : '/ Venta';
       }
 
       // 3. Location
       const locSpans = document.querySelectorAll('.prop-location-row span');
-      if (locSpans.length > 0) locSpans[0].textContent = prop.location || `${prop.municipio}, ${prop.estado}`;
+      if (locSpans.length > 0) locSpans[0].textContent = computedLoc;
       const locAddr = document.querySelector('.location-address-text');
-      if (locAddr) locAddr.textContent = prop.location ? `${prop.location}, Venezuela` : `${prop.municipio}, ${prop.estado}, Venezuela`;
+      if (locAddr) locAddr.textContent = computedLoc.includes('Venezuela') ? computedLoc : `${computedLoc}, Venezuela`;
       const mapPinLabel = document.querySelector('.map-pin-label');
-      if (mapPinLabel) mapPinLabel.textContent = prop.sector ? `${prop.sector} · ${prop.municipio}` : (prop.municipio || prop.location);
+      if (mapPinLabel) mapPinLabel.textContent = prop.sector && muniVal ? `${prop.sector} · ${muniVal}` : (muniVal || computedLoc);
 
       // 4. 4 Feature Cards
       const roomsVal = document.getElementById('spec-val-rooms');
@@ -3717,7 +3722,7 @@
 
       // 5. Description
       const descContainer = document.querySelector('.prop-desc-text');
-      const fullDesc = prop.description || `Excelente inmueble ubicado en ${prop.location}. Dispone de ${prop.area} m² de superficie, acabados de primera calidad, iluminación natural y una distribución funcional en ${prop.municipio}, ${prop.estado}.`;
+      const fullDesc = prop.description || `Excelente inmueble ubicado en ${computedLoc}. Dispone de ${prop.area || 100} m² de superficie, acabados de primera calidad, iluminación natural y una distribución funcional.`;
       
       if (descContainer) {
         if (fullDesc.length > 180) {
@@ -3737,10 +3742,10 @@
       if (specYear) specYear.textContent = `Año ${prop.year || '2022'}`;
 
       const specStatus = document.getElementById('spec-detail-status');
-      if (specStatus) specStatus.textContent = prop.negocio || 'Venta';
+      if (specStatus) specStatus.textContent = isRent ? 'Alquiler' : 'Venta';
 
       const specMuni = document.getElementById('spec-detail-muni');
-      if (specMuni) specMuni.textContent = prop.municipio || '-';
+      if (specMuni) specMuni.textContent = muniVal || '-';
 
       const specSector = document.getElementById('spec-detail-sector');
       if (specSector) specSector.textContent = prop.sector || '-';
@@ -3786,15 +3791,22 @@
       }
 
       // 9. Photos Carousel
+      const resolvePropImg = (src) => {
+        if (!src) return '';
+        if (src.startsWith('data:') || src.startsWith('http') || src.startsWith('../') || src.startsWith('assets/replica')) return src;
+        if (src.startsWith('assets/properties/')) return '../web/' + src;
+        return src;
+      };
       let images = [];
-      if (prop.cover) images.push(prop.cover);
+      if (prop.cover) images.push(resolvePropImg(prop.cover));
       if (prop.gallery && Array.isArray(prop.gallery)) {
         prop.gallery.forEach(img => {
-          if (img && !images.includes(img)) images.push(img);
+          const resolved = resolvePropImg(img);
+          if (resolved && !images.includes(resolved)) images.push(resolved);
         });
       }
       if (images.length === 0) {
-        images = ['assets/properties/prop-1.jpg'];
+        images = ['../web/assets/properties/fav-apto.jpg'];
       }
       rebuildCarousel(images);
     }

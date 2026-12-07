@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Estadísticas de propiedad · Enkapta App</title>
+  <link rel="icon" type="image/png" href="assets/replica/logo-enkapta.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="assets/stats-mobile.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="../web/assets/stats-data.js"></script>
+  <script src="../web/assets/stats-pdf.js"></script>
+  <script src="assets/stats-mobile.js"></script>
+
+  <style>
+    /* Page-specific styles: Property Detail Stats */
+    .prop-hero-card {
+      background: #ffffff;
+      border: 1px solid #e8eaef;
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .prop-hero-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .prop-hero-img { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; border: 1px solid #eef0f3; flex-shrink: 0; }
+    .prop-hero-info { flex: 1; min-width: 0; }
+    .status-line { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 3px; }
+    .prop-hero-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.28;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .prop-hero-price { font-size: 13px; font-weight: 800; color: #FF7900; margin-top: 3px; }
+    .prop-switch-chevron {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      background: #f3f4f6;
+      color: #4b5563;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .prop-quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .mini-action-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #1f2937;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+    .mini-action-btn:active { background: #f3f4f6; }
+
+    .switch-sheet-item {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #eef0f3;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    .switch-sheet-item.active { border-color: #FF7900; background: #fff7ed; }
+
+    /* Unified Pricing & Market Comparison Card */
+    .pricing-card {
+      background: #ffffff;
+      border: 1px solid #e8eaef;
+      border-radius: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .pricing-block {
+      padding: 15px 15px 14px 15px;
+    }
+    .pricing-block + .pricing-block {
+      border-top: 1px solid #f1f5f9;
+    }
+    .pricing-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+    .pricing-delta {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pricing-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .pricing-cell {
+      padding: 10px 11px;
+      min-width: 0;
+    }
+    .pricing-cell + .pricing-cell {
+      border-left: 1px solid #e8edf3;
+    }
+    .pricing-cell-lbl {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .p-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .p-dot-orange { background: #FF7900; }
+    .p-dot-slate { background: #94a3b8; }
+    .pricing-num {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.4px;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .pricing-num.muted {
+      font-weight: 700;
+      color: #475569;
+    }
+    .pricing-unit {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-left: 1px;
+    }
+    /* Market Position Rail */
+    .pos-rail-wrap {
+      margin-top: 12px;
+    }
+    .pos-rail {
+      position: relative;
+      height: 6px;
+      border-radius: 9999px;
+      background: #eef2f6;
+      margin: 5px 0 7px 0;
+    }
+    .pos-rail-span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 9999px;
+      background: rgba(255, 121, 0, 0.25);
+      transition: left 0.35s ease, width 0.35s ease;
+    }
+    .pos-rail-mid {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      width: 2px;
+      height: 12px;
+      background: #cbd5e1;
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+    .pos-rail-dot {
+      position: absolute;
+      top: 50%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #FF7900;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+      transform: translate(-50%, -50%);
+      transition: left 0.35s ease;
+    }
+    .pos-scale {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+    .pricing-foot {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .pricing-foot strong {
+      color: #0f172a;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Centered Traffic Donut */
+    .donut-col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .donut-legend-full { width: 100%; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .donut-leg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* Chronological History Timeline (Ofertas y solicitudes) */
+    .history-filters {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .hist-chip {
+      height: 27px;
+      padding: 0 11px;
+      border-radius: 9999px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #64748b;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hist-chip.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .history-timeline {
+      display: flex;
+      flex-direction: column;
+    }
+    .history-item {
+      position: relative;
+      display: flex;
+      gap: 12px;
+      padding-bottom: 15px;
+    }
+    .history-item:last-child {
+      padding-bottom: 2px;
+    }
+    .history-rail {
+      position: relative;
+      width: 14px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+    }
+    .history-rail::before {
+      content: '';
+      position: absolute;
+      top: 12px;
+      bottom: -4px;
+      width: 1.5px;
+      background: #e8edf3;
+    }
+    .history-item:last-child .history-rail::before {
+      display: none;
+    }
+    .history-node {
+      position: relative;
+      z-index: 2;
+      width: 9px;
+      height: 9px;
+      margin-top: 4px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 0 0 3px #ffffff;
+    }
+    .history-node.is-offer {
+      background: #FF7900;
+    }
+    .history-content {
+      flex: 1;
+      min-width: 0;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .history-item:last-child .history-content {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .history-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10.5px;
+      color: #94a3b8;
+      margin-bottom: 3px;
+    }
+    .history-status {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .history-status.st-pending { color: #FF7900; }
+    .history-status.st-done { color: #64748b; }
+    .history-status.st-visit { color: #047857; }
+    .history-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .history-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-amount {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .history-type-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .history-msg {
+      margin-top: 4px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #64748b;
+    }
+    .history-actions {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .history-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .history-reply-link {
+      font-size: 11px;
+      font-weight: 700;
+      color: #FF7900;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .history-more-btn {
+      width: 100%;
+      margin-top: 12px;
+      height: 36px;
+      border-radius: 11px;
+      border: 1px solid #e8eaef;
+      background: #f8fafc;
+      color: #334155;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .history-more-btn:active { background: #f1f5f9; }
+
+    /* Engagement bars (clean minimal) */
+    .eng-item { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; }
+    .eng-item:last-child { margin-bottom: 0; }
+    .eng-row-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .eng-row-lbl { font-weight: 600; color: #334155; }
+    .eng-row-val {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .eng-row-val strong { font-weight: 700; color: #0f172a; }
+    .eng-row-val strong.is-empty { font-weight: 600; color: #94a3b8; }
+    .eng-row-pct { font-size: 11px; font-weight: 600; color: #94a3b8; }
+    .eng-track { width: 100%; height: 6px; border-radius: 9999px; background: #f1f5f9; overflow: hidden; }
+    .eng-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: #FF7900;
+      transition: width 0.35s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport">
+
+    <div class="status-bar">
+      <div class="status-left"><span>4:26</span></div>
+      <div class="status-right">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98A16.88 16.88 0 0 0 12 4z"/></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+        <span style="font-size: 11px;">98%</span>
+      </div>
+    </div>
+
+    <div class="screen-header">
+      <a href="estadisticas.html" class="header-icon-btn" title="Volver a estadísticas">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </a>
+      <div class="header-title-wrap">
+        <div class="header-title">Detalle del inmueble</div>
+        <div class="header-sub" id="mp-header-sub">Rendimiento y precio</div>
+      </div>
+      <button type="button" class="header-icon-btn" onclick="openPdfSheet()" title="Exportar PDF">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+      </button>
+    </div>
+
+    <div class="scroll-body">
+
+      <!-- Property Hero Card (toca para cambiar inmueble, sin duplicar título) -->
+      <div class="prop-hero-card">
+        <div class="prop-hero-row" onclick="openSwitchSheet()" title="Toca para cambiar de propiedad">
+          <img id="mp-cover" src="../web/assets/properties/fav-apto.jpg" class="prop-hero-img" alt="Propiedad">
+          <div class="prop-hero-info">
+            <div class="status-line">
+              <span id="mp-status-wrap" style="display:inline-flex;align-items:center;gap:5px;font-weight:600;color:#111827;">
+                <span class="status-dot dot-active"></span>Activa
+              </span>
+              <span style="color:#d1d5db;">·</span>
+              <span id="mp-days" style="color:#94a3b8;">Hace 1 día</span>
+            </div>
+            <div class="prop-hero-title" id="mp-title">Cargando...</div>
+            <div class="prop-hero-price" id="mp-price">USD 0</div>
+          </div>
+          <span class="prop-switch-chevron" aria-label="Cambiar inmueble">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </div>
+
+        <div class="prop-quick-row">
+          <a id="mp-edit-link" href="planes.html" class="mini-action-btn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            <span>Editar</span>
+          </a>
+          <button type="button" id="mp-pause-btn" class="mini-action-btn" onclick="togglePause()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            <span>Pausar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Date & Compare Controls -->
+      <div class="controls-row">
+        <button type="button" class="pill-btn" onclick="openDateSheet('range')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span id="btn-range-text">7 Nov – 6 Dic</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <button type="button" id="btn-compare-pill" class="pill-btn" onclick="openDateSheet('compare')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+          <span id="btn-compare-text">Comparar</span>
+        </button>
+
+        <button type="button" id="btn-compare-clear" class="pill-clear-btn" style="display:none;" onclick="clearCompare()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- 6 Main KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <span class="kpi-label">Impresiones</span>
+          <div class="kpi-value" id="mp-impr">0</div>
+          <div class="kpi-foot"><span id="mp-impr-d" class="delta-pos">+0%</span><span id="mp-impr-s" class="kpi-sub">vs anterior</span></div>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Tasa de clics</span>
+          <div class="kpi-value" id="mp-ctr">0.0%</div>
+          <div class="kpi-foot"><span id="mp-ctr-d" class="delta-pos">+0 pts</span><span id="mp-ctr-s" class="kpi-sub">0 visitas</span></div>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Favoritos</span>
+          <div class="kpi-value" id="mp-fav">0</div>
+          <div class="kpi-foot"><span id="mp-fav-d" class="delta-pos">+0%</span><span id="mp-fav-s" class="kpi-sub">guardados</span></div>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Contactos</span>
+          <div class="kpi-value" id="mp-cont">0</div>
+          <div class="kpi-foot"><span id="mp-cont-d" class="delta-pos">+0%</span><span id="mp-cont-s" class="kpi-sub">0 WA · 0 ll.</span></div>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Compartidos</span>
+          <div class="kpi-value" id="mp-sh">0</div>
+          <div class="kpi-foot"><span id="mp-sh-d" class="delta-pos">+0%</span><span id="mp-sh-s" class="kpi-sub">enlaces</span></div>
+        </div>
+        <div class="kpi-tile">
+          <span class="kpi-label">Ofertas</span>
+          <div class="kpi-value" id="mp-off">0</div>
+          <div class="kpi-foot"><span id="mp-off-d" class="delta-pos">+0%</span><span id="mp-off-s" class="kpi-sub">recibidas</span></div>
+        </div>
+      </div>
+
+      <!-- 3 Interés Real KPIs -->
+      <div class="interest-grid">
+        <div class="interest-tile">
+          <span class="kpi-label">Tour 360°</span>
+          <div class="interest-val" id="mp-t360">0%</div>
+          <span id="mp-t360-s" class="kpi-sub" style="font-size:10px;">0 aperturas</span>
+        </div>
+        <div class="interest-tile">
+          <span class="kpi-label">Tiempo ficha</span>
+          <div class="interest-val" id="mp-time">0m 00s</div>
+          <span id="mp-time-s" class="kpi-sub" style="font-size:10px;">por visita</span>
+        </div>
+        <div class="interest-tile">
+          <span class="kpi-label">Recurrentes</span>
+          <div class="interest-val" id="mp-ret">0</div>
+          <span id="mp-ret-s" class="kpi-sub" style="font-size:10px;">0% volvieron</span>
+        </div>
+      </div>
+
+      <!-- Evolución por días -->
+      <div class="app-card">
+        <div class="card-head">
+          <span class="card-title">Evolución por días</span>
+        </div>
+        <div class="seg-tabs">
+          <button type="button" id="mptab-impressions" class="seg-tab active" onclick="setMetric('impressions')">Impresiones</button>
+          <button type="button" id="mptab-views" class="seg-tab" onclick="setMetric('views')">Alcance</button>
+          <button type="button" id="mptab-contacts" class="seg-tab" onclick="setMetric('contacts')">Contactos</button>
+        </div>
+        <div id="mp-chart-legend" class="chart-legend">
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span class="legend-line-solid"></span><strong id="mp-leg-cur" style="color:#111827;">Actual</strong></span>
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span class="legend-line-dash"></span><span id="mp-leg-comp">Comparado</span></span>
+        </div>
+        <div style="position:relative; height:180px; width:100%;">
+          <canvas id="mp-line-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Precio y negociación (Diseño unificado limpio) -->
+      <div class="pricing-card">
+        <!-- Bloque 1: Precio por m² vs zona -->
+        <div class="pricing-block">
+          <div class="pricing-head">
+            <span class="kpi-label">Precio por m²</span>
+            <span id="mp-sqm-diff" class="pricing-delta" style="color:#047857;">0% vs zona</span>
+          </div>
+
+          <div class="pricing-pair">
+            <div class="pricing-cell">
+              <div class="pricing-cell-lbl"><span class="p-dot p-dot-orange"></span><span>Tu inmueble</span></div>
+              <div class="pricing-num"><span id="mp-sqm-yours">USD 0</span><span id="mp-sqm-unit-1" class="pricing-unit">/m²</span></div>
+            </div>
+            <div class="pricing-cell">
+              <div class="pricing-cell-lbl"><span class="p-dot p-dot-slate"></span><span id="mp-zone-lbl">Promedio zona</span></div>
+              <div class="pricing-num muted"><span id="mp-sqm-zone">USD 0</span><span id="mp-sqm-unit-2" class="pricing-unit">/m²</span></div>
+            </div>
+          </div>
+
+          <div class="pos-rail-wrap">
+            <div class="pos-rail">
+              <div id="mp-pos-span" class="pos-rail-span" style="left:50%;width:0%;"></div>
+              <div class="pos-rail-mid" title="Promedio de la zona"></div>
+              <div id="mp-pos-dot" class="pos-rail-dot" style="left:50%;"></div>
+            </div>
+            <div class="pos-scale">
+              <span>Más económico</span>
+              <span>Promedio zona</span>
+              <span>Más alto</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloque 2: Oferta promedio vs publicado -->
+        <div class="pricing-block">
+          <div class="pricing-head">
+            <span class="kpi-label">Oferta promedio</span>
+            <span id="mp-avgoff-gap" class="pricing-delta" style="color:#475569;">0% vs publicado</span>
+          </div>
+
+          <div class="pricing-pair">
+            <div class="pricing-cell">
+              <div class="pricing-cell-lbl"><span class="p-dot p-dot-orange"></span><span>Oferta promedio</span></div>
+              <div class="pricing-num"><span id="mp-off-avg">USD 0</span><span id="mp-off-unit-1" class="pricing-unit"></span></div>
+            </div>
+            <div class="pricing-cell">
+              <div class="pricing-cell-lbl"><span class="p-dot p-dot-slate"></span><span>Precio publicado</span></div>
+              <div class="pricing-num muted"><span id="mp-off-pub">USD 0</span><span id="mp-off-unit-2" class="pricing-unit"></span></div>
+            </div>
+          </div>
+
+          <div class="pricing-foot">
+            <span id="mp-avgoff-note">Brecha de negociación</span>
+            <strong id="mp-avgoff-money">USD 0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Origen del tráfico (Donut centrado) -->
+      <div class="app-card">
+        <div class="card-head">
+          <span class="card-title">Origen del tráfico</span>
+          <span id="mp-tr-days" style="font-size:11px;font-weight:600;color:#6b7280;">30 días</span>
+        </div>
+        <div class="donut-col">
+          <div class="donut-box">
+            <canvas id="mp-donut-chart"></canvas>
+            <div class="donut-center">
+              <span class="donut-center-lbl">Visitas</span>
+              <span class="donut-center-num" id="mp-donut-total">0</span>
+            </div>
+          </div>
+          <div class="donut-legend-full" id="mp-donut-legend"></div>
+        </div>
+      </div>
+
+      <!-- Interacciones + Horario pico -->
+      <div class="app-card">
+        <div class="card-head">
+          <span class="card-title">Interacciones</span>
+        </div>
+        <div id="mp-eng-list"></div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #f3f4f6;font-size:11px;color:#6b7280;">
+          Mayor actividad: <strong id="mp-peak" style="color:#111827;">—</strong>
+        </div>
+      </div>
+
+      <!-- Historial de ofertas y solicitudes -->
+      <div class="app-card">
+        <div class="card-head" style="margin-bottom:10px;">
+          <span class="card-title">Historial de ofertas y solicitudes</span>
+          <span id="mp-offers-count-tag" style="font-size:11px;font-weight:600;color:#64748b;">0 registros</span>
+        </div>
+        <div class="history-filters">
+          <button type="button" id="hf-all" class="hist-chip active" onclick="setHistoryFilter('all')">Todo</button>
+          <button type="button" id="hf-offer" class="hist-chip" onclick="setHistoryFilter('offer')">Ofertas</button>
+          <button type="button" id="hf-visit" class="hist-chip" onclick="setHistoryFilter('visit')">Visitas</button>
+        </div>
+        <div id="mp-offers-list" class="history-timeline"></div>
+        <button type="button" id="mp-history-more" class="history-more-btn" style="display:none;" onclick="toggleHistoryExpand()">Ver historial completo</button>
+      </div>
+
+    </div>
+
+    <!-- Bottom Sheet: Cambiar propiedad -->
+    <div id="switch-sheet-backdrop" class="sheet-backdrop" onclick="if(event.target===this) closeSwitchSheet()">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <span class="sheet-title">Ver estadísticas de</span>
+          <button type="button" class="sheet-close" onclick="closeSwitchSheet()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="switch-sheet-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Fechas / Comparar -->
+    <div id="date-sheet-backdrop" class="sheet-backdrop" onclick="if(event.target===this) closeDateSheet()">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <span class="sheet-title" id="date-sheet-title">Seleccionar fechas</span>
+          <button type="button" class="sheet-close" onclick="closeDateSheet()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="date-sheet-presets" class="preset-chips"></div>
+        <div>
+          <div class="cal-header">
+            <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(-1)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span id="cal-month-label" style="font-size:13px;font-weight:700;color:#111827;">Diciembre 2026</span>
+            <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(1)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div class="cal-grid" id="cal-grid-body"></div>
+        </div>
+        <div class="date-inputs-row">
+          <label>
+            <span style="display:block;font-size:10px;font-weight:700;color:#9ca3af;margin-bottom:3px;">DESDE</span>
+            <input type="date" id="sheet-start-inp" class="date-inp" onchange="onSheetDateInput('start', this.value)">
+          </label>
+          <label>
+            <span style="display:block;font-size:10px;font-weight:700;color:#9ca3af;margin-bottom:3px;">HASTA</span>
+            <input type="date" id="sheet-end-inp" class="date-inp" onchange="onSheetDateInput('end', this.value)">
+          </label>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn-sheet-secondary" onclick="closeDateSheet()">Cancelar</button>
+          <button type="button" class="btn-sheet-primary" id="sheet-apply-btn" onclick="applyDateSheet()">Aplicar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet: Exportar PDF -->
+    <div id="pdf-sheet-backdrop" class="sheet-backdrop" onclick="if(event.target===this) closePdfSheet()">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div style="min-width:0;">
+            <div class="sheet-title">Exportar reporte</div>
+            <div id="pdf-sheet-sub" style="font-size:11px;color:#6b7280;margin-top:2px;"></div>
+          </div>
+          <button type="button" class="sheet-close" onclick="closePdfSheet()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="pdf-file-strip">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="pdf-tag">PDF</span>
+            <div style="min-width:0;">
+              <div id="pdf-sheet-filename" style="font-size:11.5px;font-weight:700;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Enkapta.pdf</div>
+              <div style="font-size:10px;color:#9ca3af;">KPIs, gráfico, precios y ofertas</div>
+            </div>
+          </div>
+          <button type="button" onclick="handlePdfAction('preview')" style="border:none;background:none;color:#4b5563;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Vista previa ↗</button>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bottom:5px;">Nota para el destinatario <span style="color:#9ca3af;font-weight:400;">(opcional)</span></label>
+          <textarea id="pdf-sheet-note" rows="2" maxlength="240" class="note-textarea" placeholder="Ej. Ajustamos fotos esta semana y aumentaron las consultas..."></textarea>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn-sheet-primary" onclick="handlePdfAction('download')">Descargar PDF</button>
+          <button type="button" class="btn-sheet-secondary" onclick="handlePdfAction('share')">Compartir</button>
+        </div>
+        <button type="button" onclick="handlePdfAction('whatsapp')" style="width:100%;height:36px;border:none;background:#f9fafb;border-radius:10px;color:#374151;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;">
+          Enviar resumen por WhatsApp →
+        </button>
+      </div>
+    </div>
+
+    <div id="app-toast" class="app-toast">Actualizado</div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a2 2 0 0 1-2 2h-4a1 1 0 0 1-1-1v-5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v5a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V10.5z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="explorar.html" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><path d="M12 7l3 2.5V13h-2v-2h-2v2H9V9.5L12 7z"/></svg>
+        <span>Explorar</span>
+      </a>
+      <div class="nav-plus-wrapper">
+        <button class="nav-plus-btn" title="Publicar propiedad" onclick="window.location.href='planes.html'">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <a href="favoritos.html" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Favoritos</span>
+      </a>
+      <a href="cuenta.html" class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FF7900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Cuenta</span>
+      </a>
+    </nav>
+    <div class="android-indicator"></div>
+  </div>
+
+  <script>
+    const { resolveCover, fmtCompact, showToast, applyDelta, alignValues, createDateController, runPdfExport } = EnkaptaMobileStats;
+    const dateCtrl = createDateController(() => renderAll());
+
+    let currentPropId = null;
+    let currentMetric = 'impressions';
+    let historyFilter = 'all';
+    let historyExpanded = false;
+    let lastRenderedProp = null;
+    let lastRenderedStats = null;
+    let lineChart = null;
+    let donutChart = null;
+
+    function openSwitchSheet() {
+      const props = EnkaptaStats.getUserProperties();
+      const list = document.getElementById('switch-sheet-list');
+      if (list) {
+        const activeCount = props.filter(p => p.status !== 'paused').length;
+        const userAvatar = localStorage.getItem('enkapta_profile_avatar') || 'assets/replica/lead_avatar.png';
+        const generalCard = `
+          <a href="estadisticas.html" class="switch-sheet-item" style="text-decoration:none;background:#f8fafc;border-color:#e2e8f0;">
+            <img src="${userAvatar}" alt="Tu cuenta" style="width:42px;height:42px;border-radius:9999px;object-fit:cover;border:1.5px solid #e2e8f0;flex-shrink:0;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:800;color:#0f172a;">Resumen general de la cuenta</div>
+              <div style="font-size:11px;color:#64748b;margin-top:2px;">Todas tus propiedades (${activeCount} ${activeCount === 1 ? 'activa' : 'activas'} · ${props.length} total)</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.45px;color:#94a3b8;padding:6px 4px 2px 4px;">Por propiedad</div>
+        `;
+        list.innerHTML = generalCard + props.map(p => {
+          const isCur = p.id === currentPropId;
+          const isPaused = p.status === 'paused';
+          return `
+            <button type="button" class="switch-sheet-item ${isCur ? 'active' : ''}" onclick="switchProp('${p.id}'); closeSwitchSheet();">
+              <img src="${resolveCover(p.cover)}" style="width:42px;height:42px;border-radius:10px;object-fit:cover;flex-shrink:0;" alt="${p.title}">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12.5px;font-weight:700;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.title}</div>
+                <div style="font-size:11px;color:#6b7280;margin-top:2px;">${EnkaptaStats.formatCurrency(p.price)} · <span style="color:${isPaused ? '#9ca3af' : '#059669'};font-weight:600;">${isPaused ? 'Pausada' : 'Activa'}</span></div>
+              </div>
+              ${isCur ? '<span style="color:#FF7900;font-weight:800;font-size:14px;">✓</span>' : ''}
+            </button>
+          `;
+        }).join('');
+      }
+      document.getElementById('switch-sheet-backdrop').classList.add('open');
+    }
+
+    function closeSwitchSheet() {
+      document.getElementById('switch-sheet-backdrop').classList.remove('open');
+    }
+
+    function switchProp(id) {
+      currentPropId = id;
+      historyExpanded = false;
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', id);
+      window.history.replaceState({}, '', url);
+      renderAll();
+    }
+
+    function setMetric(m) {
+      currentMetric = m;
+      ['impressions', 'views', 'contacts'].forEach(k => {
+        document.getElementById(`mptab-${k}`)?.classList.toggle('active', k === m);
+      });
+      renderAll();
+    }
+
+    function togglePause() {
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === currentPropId);
+      if (!prop) return;
+      const next = prop.status === 'paused' ? 'active' : 'paused';
+      EnkaptaStats.updatePropertyStatus(prop.id, { status: next });
+      renderAll();
+      showToast(next === 'paused' ? 'Publicación pausada' : 'Publicación reactivada');
+    }
+
+    function renderAll() {
+      const { currentRange, compareEnabled, compareRange } = dateCtrl.state;
+      const props = EnkaptaStats.getUserProperties();
+      if (!props.length) return;
+      const prop = props.find(p => p.id === currentPropId) || props[0];
+      currentPropId = prop.id;
+
+      const stats = EnkaptaStats.getPropertyStats(prop, currentRange);
+      const prevStats = EnkaptaStats.getPropertyStats(prop, dateCtrl.getBaselineRange());
+
+      // Header & Hero
+      const loc = [prop.sector, prop.municipality || prop.city, prop.state].filter(Boolean).join(', ') || 'Venezuela';
+      document.getElementById('mp-header-sub').textContent = loc;
+      document.getElementById('mp-cover').src = resolveCover(prop.cover);
+      document.getElementById('mp-title').textContent = prop.title;
+      document.getElementById('mp-price').textContent = EnkaptaStats.formatCurrency(prop.price) + (stats.isRent ? '/mes' : '');
+      document.getElementById('mp-days').textContent = `Hace ${stats.daysPublished} ${stats.daysPublished === 1 ? 'día' : 'días'}`;
+      const editLink = document.getElementById('mp-edit-link');
+      if (editLink) editLink.href = `planes.html?action=edit&id=${encodeURIComponent(prop.id)}`;
+
+      const isPaused = prop.status === 'paused';
+      const sw = document.getElementById('mp-status-wrap');
+      sw.style.color = isPaused ? '#9ca3af' : '#111827';
+      sw.innerHTML = `<span class="status-dot ${isPaused ? 'dot-paused' : 'dot-active'}"></span>${isPaused ? 'Pausada' : 'Activa'}`;
+      const pBtn = document.getElementById('mp-pause-btn');
+      if (pBtn) {
+        pBtn.innerHTML = isPaused
+          ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Reactivar</span>'
+          : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Pausar</span>';
+      }
+
+      dateCtrl.syncControlPills();
+
+      // 6 Main KPIs
+      document.getElementById('mp-impr').textContent = EnkaptaStats.formatNumber(stats.impressions);
+      applyDelta(document.getElementById('mp-impr-d'), EnkaptaStats.calcPercentDelta(stats.impressions, prevStats.impressions));
+      document.getElementById('mp-impr-s').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevStats.impressions)}` : 'vs anterior';
+
+      document.getElementById('mp-ctr').textContent = `${stats.ctr.toFixed(1)}%`;
+      applyDelta(document.getElementById('mp-ctr-d'), Number((stats.ctr - prevStats.ctr).toFixed(1)), ' pts');
+      document.getElementById('mp-ctr-s').textContent = `${EnkaptaStats.formatNumber(stats.views)} visitas`;
+
+      document.getElementById('mp-fav').textContent = EnkaptaStats.formatNumber(stats.favorites);
+      applyDelta(document.getElementById('mp-fav-d'), EnkaptaStats.calcPercentDelta(stats.favorites, prevStats.favorites));
+      document.getElementById('mp-fav-s').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevStats.favorites)}` : 'guardados';
+
+      document.getElementById('mp-cont').textContent = EnkaptaStats.formatNumber(stats.contactsTotal);
+      applyDelta(document.getElementById('mp-cont-d'), EnkaptaStats.calcPercentDelta(stats.contactsTotal, prevStats.contactsTotal));
+      document.getElementById('mp-cont-s').textContent = `${stats.contactsWhatsapp} WA · ${stats.contactsCall} ll.`;
+
+      document.getElementById('mp-sh').textContent = EnkaptaStats.formatNumber(stats.shares);
+      applyDelta(document.getElementById('mp-sh-d'), EnkaptaStats.calcPercentDelta(stats.shares, prevStats.shares));
+      document.getElementById('mp-sh-s').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevStats.shares)}` : 'enlaces';
+
+      document.getElementById('mp-off').textContent = EnkaptaStats.formatNumber(stats.offersCount);
+      applyDelta(document.getElementById('mp-off-d'), EnkaptaStats.calcPercentDelta(stats.offersCount, prevStats.offersCount));
+      document.getElementById('mp-off-s').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevStats.offersCount)}` : 'recibidas';
+
+      // 3 Interés real KPIs
+      document.getElementById('mp-t360').textContent = prop.hasTour360 ? `${stats.tour360Rate.toFixed(1)}%` : 'Sin 360°';
+      document.getElementById('mp-t360-s').textContent = prop.hasTour360 ? `${EnkaptaStats.formatNumber(stats.tour360Views)} aperturas` : 'No activo';
+      document.getElementById('mp-time').textContent = stats.avgTimeOnPageFormatted;
+      document.getElementById('mp-time-s').textContent = compareEnabled ? `vs ${prevStats.avgTimeOnPageFormatted}` : 'por visita';
+      document.getElementById('mp-ret').textContent = EnkaptaStats.formatNumber(stats.returningVisitors);
+      document.getElementById('mp-ret-s').textContent = `${stats.returningRate}% volvieron`;
+
+      // Precio por m² vs zona
+      const sqmUnit = stats.isRent ? '/m²/mes' : '/m²';
+      const fmtSqmNum = (v) => stats.isRent
+        ? `USD ${Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+        : `USD ${Math.round(v).toLocaleString('de-DE')}`;
+
+      document.getElementById('mp-sqm-yours').textContent = fmtSqmNum(stats.pricePerSqm);
+      document.getElementById('mp-sqm-zone').textContent = fmtSqmNum(stats.zoneAvgPerSqm);
+      document.getElementById('mp-sqm-unit-1').textContent = sqmUnit;
+      document.getElementById('mp-sqm-unit-2').textContent = sqmUnit;
+      document.getElementById('mp-zone-lbl').textContent = stats.zoneName;
+
+      const dotPct = Math.max(8, Math.min(92, 50 + (Number(stats.priceVsZonePct) || 0) * 1.8));
+      document.getElementById('mp-pos-dot').style.left = `${dotPct}%`;
+      const spanEl = document.getElementById('mp-pos-span');
+      if (spanEl) {
+        const left = Math.min(50, dotPct);
+        const width = Math.abs(dotPct - 50);
+        spanEl.style.left = `${left}%`;
+        spanEl.style.width = `${width}%`;
+      }
+
+      const diffEl = document.getElementById('mp-sqm-diff');
+      const dAbs = Math.abs(stats.priceVsZonePct).toFixed(1);
+      if (stats.priceVsZonePct <= -2) {
+        diffEl.style.color = '#047857';
+        diffEl.textContent = `-${dAbs}% bajo la zona`;
+      } else if (stats.priceVsZonePct >= 2) {
+        diffEl.style.color = '#b45309';
+        diffEl.textContent = `+${dAbs}% sobre la zona`;
+      } else {
+        diffEl.style.color = '#475569';
+        diffEl.textContent = 'En línea con la zona';
+      }
+
+      // Oferta promedio vs publicado
+      const pubPrice = Number(prop.price) || 0;
+      const priceUnit = stats.isRent ? '/mes' : '';
+      document.getElementById('mp-off-avg').textContent = EnkaptaStats.formatCurrency(stats.avgOfferAmount);
+      document.getElementById('mp-off-pub').textContent = EnkaptaStats.formatCurrency(pubPrice);
+      document.getElementById('mp-off-unit-1').textContent = priceUnit;
+      document.getElementById('mp-off-unit-2').textContent = priceUnit;
+
+      const gapEl = document.getElementById('mp-avgoff-gap');
+      gapEl.style.color = stats.offerGapPct >= 0 ? '#047857' : '#475569';
+      gapEl.textContent = `${stats.offerGapPct > 0 ? '+' : ''}${stats.offerGapPct.toFixed(1)}% vs publicado`;
+
+      const gapMoney = Math.abs(pubPrice - stats.avgOfferAmount);
+      if (stats.offerGapPct < 0) {
+        document.getElementById('mp-avgoff-note').textContent = 'Brecha bajo precio publicado';
+        document.getElementById('mp-avgoff-money').textContent = `-${EnkaptaStats.formatCurrency(gapMoney)}${priceUnit}`;
+      } else if (stats.offerGapPct > 0) {
+        document.getElementById('mp-avgoff-note').textContent = 'Por encima del precio publicado';
+        document.getElementById('mp-avgoff-money').textContent = `+${EnkaptaStats.formatCurrency(gapMoney)}${priceUnit}`;
+      } else {
+        document.getElementById('mp-avgoff-note').textContent = 'Ofertas al precio publicado';
+        document.getElementById('mp-avgoff-money').textContent = 'Sin brecha';
+      }
+
+      // Line chart
+      const legendEl = document.getElementById('mp-chart-legend');
+      if (compareEnabled) {
+        legendEl.classList.add('visible');
+        document.getElementById('mp-leg-cur').textContent = fmtCompact(currentRange.start, currentRange.end);
+        document.getElementById('mp-leg-comp').textContent = `vs ${fmtCompact(compareRange.start, compareRange.end)}`;
+      } else {
+        legendEl.classList.remove('visible');
+      }
+
+      const ctx = document.getElementById('mp-line-chart');
+      if (ctx && typeof Chart !== 'undefined') {
+        const grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 175);
+        grad.addColorStop(0, 'rgba(255,121,0,0.22)');
+        grad.addColorStop(1, 'rgba(255,121,0,0.0)');
+        if (lineChart) lineChart.destroy();
+        const datasets = [{
+          label: currentMetric === 'impressions' ? 'Impresiones' : (currentMetric === 'views' ? 'Alcance' : 'Contactos'),
+          data: stats.dailySeries.map(p => p[currentMetric]),
+          borderColor: '#FF7900',
+          backgroundColor: grad,
+          borderWidth: 2.3,
+          fill: true,
+          tension: 0.38,
+          pointRadius: 2.5,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#FF7900',
+          pointBorderWidth: 2
+        }];
+        if (compareEnabled) {
+          datasets.push({
+            label: 'Comparado',
+            data: alignValues(stats.dailySeries.length, prevStats.dailySeries, currentMetric),
+            borderColor: '#94a3b8',
+            borderWidth: 1.8,
+            borderDash: [4, 4],
+            fill: false,
+            tension: 0.38,
+            pointRadius: 2
+          });
+        }
+        lineChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels: stats.dailySeries.map(p => p.label), datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, border: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 }, maxTicksLimit: 5 } },
+              y: { beginAtZero: true, border: { display: false }, grid: { color: '#f3f4f6' }, ticks: { color: '#9ca3af', font: { size: 10 }, maxTicksLimit: 4 } }
+            }
+          }
+        });
+      }
+
+      // Traffic Donut
+      document.getElementById('mp-tr-days').textContent = `${stats.rangeDays} días`;
+      document.getElementById('mp-donut-total').textContent = EnkaptaStats.formatNumber(stats.views);
+      const pal = ['#FF7900', '#FDBA74', '#18181B', '#D1D5DB'];
+      document.getElementById('mp-donut-legend').innerHTML = stats.trafficSources.map((s, i) => `
+        <div class="donut-leg-row">
+          <span style="display:inline-flex;align-items:center;gap:7px;color:#4b5563;font-weight:500;">
+            <span style="width:8px;height:8px;border-radius:50%;background:${pal[i % pal.length]};"></span>${s.label}
+          </span>
+          <strong style="color:#111827;font-variant-numeric:tabular-nums;">${s.pct}%</strong>
+        </div>
+      `).join('');
+
+      const dctx = document.getElementById('mp-donut-chart');
+      if (dctx && typeof Chart !== 'undefined') {
+        if (donutChart) donutChart.destroy();
+        donutChart = new Chart(dctx, {
+          type: 'doughnut',
+          data: {
+            labels: stats.trafficSources.map(s => s.label),
+            datasets: [{ data: stats.trafficSources.map(s => s.pct), backgroundColor: pal, borderWidth: 3, borderColor: '#ffffff', borderRadius: 6 }]
+          },
+          options: { responsive: true, maintainAspectRatio: true, cutout: '74%', plugins: { legend: { display: false } } }
+        });
+      }
+
+      // Engagement bars
+      const waPct = stats.contactsTotal > 0 ? Math.round((stats.contactsWhatsapp / stats.contactsTotal) * 100) : 0;
+      const callPct = stats.contactsTotal > 0 ? Math.max(0, 100 - waPct) : 0;
+      const tourPct = stats.views > 0 ? Math.min(100, Math.round((stats.tour360Views / stats.views) * 100)) : 0;
+      const galPct = stats.views > 0 ? Math.min(100, Math.round((stats.galleryViews / stats.views) * 100)) : 0;
+      const eng = [
+        { label: 'WhatsApp', val: `${stats.contactsWhatsapp} ${stats.contactsWhatsapp === 1 ? 'contacto' : 'contactos'}`, pct: stats.contactsWhatsapp > 0 ? waPct : 0, empty: stats.contactsWhatsapp === 0 },
+        { label: 'Llamadas', val: `${stats.contactsCall} ${stats.contactsCall === 1 ? 'llamada' : 'llamadas'}`, pct: stats.contactsCall > 0 ? callPct : 0, empty: stats.contactsCall === 0 },
+        { label: 'Tour 360°', val: prop.hasTour360 ? `${EnkaptaStats.formatNumber(stats.tour360Views)} ${stats.tour360Views === 1 ? 'apertura' : 'aperturas'}` : 'No activo', pct: prop.hasTour360 ? tourPct : 0, empty: !prop.hasTour360 || stats.tour360Views === 0 },
+        { label: 'Galería', val: `${EnkaptaStats.formatNumber(stats.galleryViews)} ${stats.galleryViews === 1 ? 'vista' : 'vistas'}`, pct: galPct, empty: stats.galleryViews === 0 }
+      ];
+      document.getElementById('mp-eng-list').innerHTML = eng.map(item => `
+        <div class="eng-item">
+          <div class="eng-row-head">
+            <span class="eng-row-lbl">${item.label}</span>
+            <span class="eng-row-val">
+              <strong class="${item.empty ? 'is-empty' : ''}">${item.val}</strong>
+              <span class="eng-row-pct">${item.pct}%</span>
+            </span>
+          </div>
+          <div class="eng-track">
+            <div class="eng-fill" style="width:${item.pct}%;"></div>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('mp-peak').textContent = stats.peakActivityLabel || '—';
+
+      // Historial cronológico de ofertas y solicitudes
+      lastRenderedProp = prop;
+      lastRenderedStats = stats;
+      renderHistoryTimeline();
+    }
+
+    function setHistoryFilter(f) {
+      historyFilter = f;
+      historyExpanded = false;
+      ['all', 'offer', 'visit'].forEach(k => {
+        document.getElementById(`hf-${k}`)?.classList.toggle('active', k === f);
+      });
+      renderHistoryTimeline();
+    }
+
+    function toggleHistoryExpand() {
+      historyExpanded = !historyExpanded;
+      renderHistoryTimeline();
+    }
+
+    function renderHistoryTimeline() {
+      if (!lastRenderedStats || !lastRenderedProp) return;
+      const prop = lastRenderedProp;
+      const stats = lastRenderedStats;
+      const allItems = stats.recentOffers || [];
+      const filtered = allItems.filter(o => {
+        if (historyFilter === 'offer') return o.type === 'Oferta';
+        if (historyFilter === 'visit') return o.type !== 'Oferta';
+        return true;
+      });
+
+      const countTag = document.getElementById('mp-offers-count-tag');
+      if (countTag) {
+        countTag.textContent = `${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+      }
+
+      const listEl = document.getElementById('mp-offers-list');
+      const moreBtn = document.getElementById('mp-history-more');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;padding:8px 0;">Sin movimientos en esta categoría para el período seleccionado.</div>`;
+        if (moreBtn) moreBtn.style.display = 'none';
+        return;
+      }
+
+      const visible = historyExpanded ? filtered : filtered.slice(0, 3);
+      const priceUnit = stats.isRent ? '/mes' : '';
+
+      listEl.innerHTML = visible.map(o => {
+        const isOffer = o.type === 'Oferta';
+        const stClass = o.status === 'Pendiente'
+          ? 'st-pending'
+          : (o.status === 'Visita agendada' ? 'st-visit' : 'st-done');
+        const diffTxt = (isOffer && typeof o.diffPct === 'number')
+          ? `${o.diffPct > 0 ? '+' : ''}${o.diffPct.toFixed(1)}% vs publicado`
+          : 'Solicitud de visita';
+        const replyMsg = `Hola ${o.name}, gracias por tu interés en ${prop.title} en Enkapta.`;
+
+        return `
+          <div class="history-item">
+            <div class="history-rail">
+              <span class="history-node ${isOffer ? 'is-offer' : ''}"></span>
+            </div>
+            <div class="history-content">
+              <div class="history-meta">
+                <span>${o.dateLabel || o.timeLabel} · ${o.channel}</span>
+                <span class="history-status ${stClass}">${o.status || 'Registrado'}</span>
+              </div>
+              <div class="history-main">
+                <span class="history-name">${o.name}</span>
+                ${isOffer && o.amount
+                  ? `<span class="history-amount">USD ${o.amount.toLocaleString('de-DE')}${priceUnit}</span>`
+                  : `<span class="history-type-lbl">Visita</span>`
+                }
+              </div>
+              ${o.message ? `<p class="history-msg">${o.message}</p>` : ''}
+              <div class="history-actions">
+                <span class="history-tag">${diffTxt}</span>
+                <a href="https://wa.me/584248407372?text=${encodeURIComponent(replyMsg)}" target="_blank" class="history-reply-link">Responder ↗</a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (moreBtn) {
+        if (filtered.length > 3) {
+          moreBtn.style.display = 'block';
+          moreBtn.textContent = historyExpanded
+            ? 'Mostrar menos'
+            : `Ver historial completo (${filtered.length})`;
+        } else {
+          moreBtn.style.display = 'none';
+        }
+      }
+    }
+
+    /* ============ EXPORT PDF SHEET ============ */
+    function openPdfSheet() {
+      const { currentRange } = dateCtrl.state;
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === currentPropId) || props[0];
+      if (!prop) return;
+      const periodText = EnkaptaStats.formatRangeLabel(currentRange.start, currentRange.end);
+      document.getElementById('pdf-sheet-sub').textContent = `${prop.title} · ${periodText}`;
+      document.getElementById('pdf-sheet-filename').textContent = `Enkapta-${prop.id}-${currentRange.end}.pdf`;
+      document.getElementById('pdf-sheet-backdrop').classList.add('open');
+    }
+
+    function closePdfSheet() {
+      document.getElementById('pdf-sheet-backdrop').classList.remove('open');
+    }
+
+    async function handlePdfAction(kind) {
+      const { currentRange, compareEnabled, compareRange } = dateCtrl.state;
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === currentPropId) || props[0];
+      if (!prop) return;
+      const user = EnkaptaStats.getUserData();
+      const stats = EnkaptaStats.getPropertyStats(prop, currentRange);
+      const prevStats = EnkaptaStats.getPropertyStats(prop, dateCtrl.getBaselineRange());
+      const customNote = (document.getElementById('pdf-sheet-note')?.value || '').trim();
+
+      const { doc, filename } = EnkaptaStatsPDF.buildPropertyPdf({
+        user, prop, stats, prevStats, currentRange, compareEnabled, compareRange,
+        chartCanvasId: 'mp-line-chart',
+        customNote
+      });
+
+      const periodText = EnkaptaStats.formatRangeLabel(currentRange.start, currentRange.end);
+      const whatsappMessage = `📊 *Estadísticas Enkapta* (${periodText})\n🏠 *${prop.title}*\n• Impresiones: ${EnkaptaStats.formatNumber(stats.impressions)}\n• CTR: ${stats.ctr.toFixed(1)}%\n• Contactos: ${EnkaptaStats.formatNumber(stats.contactsTotal)}\n• Precio/m²: USD ${Math.round(stats.pricePerSqm).toLocaleString('de-DE')}/m²${customNote ? `\n\n📝 ${customNote}` : ''}`;
+
+      await runPdfExport({
+        kind, doc, filename,
+        shareTitle: `Estadísticas — ${prop.title}`,
+        whatsappMessage,
+        onClose: closePdfSheet
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      EnkaptaStats.ensureTestSession();
+      dateCtrl.load();
+      const params = new URLSearchParams(window.location.search);
+      currentPropId = params.get('id');
+      renderAll();
+    });
+  </script>
+</body>
+</html>

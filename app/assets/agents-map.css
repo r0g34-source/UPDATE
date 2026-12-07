@@ -1,0 +1,336 @@
+/* ==========================================================================
+   Enkapta App — Agentes Grid & Interactive Map Views
+   Used by: app/explorar.html
+   ========================================================================== */
+
+/* Remove bottom scroll padding when interactive map fills viewport */
+.app-content.map-mode-active {
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+
+/* ==========================================================================
+   AGENTES — INTERACTIVE MAP VIEW (Leaflet)
+   ========================================================================== */
+.view-agents-map {
+  display: none;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+  background: #e9eef3;
+  overflow: hidden;
+}
+
+#agents-leaflet-map {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* Keep Leaflet attribution super clean & unobtrusive */
+#agents-leaflet-map .leaflet-control-attribution {
+  font-size: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 1px 5px;
+  margin-bottom: 84px;
+  border-radius: 6px 0 0 0;
+}
+
+#agents-leaflet-map .leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14) !important;
+  margin-top: 56px !important;
+  margin-right: 12px !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+
+#agents-leaflet-map .leaflet-control-zoom a {
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  color: #0f172a !important;
+  font-weight: 700;
+  border-color: #eef2f6 !important;
+}
+
+/* Top Floating Controls over Map */
+.agents-map-topbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.agents-map-zones {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.map-zone-pill {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  color: #334155;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+  transition: all 0.15s ease;
+}
+
+.map-zone-pill.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.map-recenter-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+.map-recenter-btn:active { transform: scale(0.92); }
+
+/* Custom Agent Avatar Pin */
+.agent-pin-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.agent-map-pin {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: bottom center;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.agent-pin-bubble {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: #ffffff;
+  border: 2.5px solid #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.agent-pin-bubble img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.agent-pin-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #FF7900;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+}
+
+.agent-pin-pointer {
+  width: 0;
+  height: 0;
+  margin-top: -1px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid #0f172a;
+  transition: border-top-color 0.16s ease;
+}
+
+.agent-map-pin.selected {
+  transform: scale(1.18);
+  z-index: 500;
+}
+
+.agent-map-pin.selected .agent-pin-bubble {
+  border-color: #FF7900;
+  box-shadow: 0 8px 22px rgba(255, 121, 0, 0.38);
+}
+
+.agent-map-pin.selected .agent-pin-pointer {
+  border-top-color: #FF7900;
+}
+
+/* Floating Bottom Preview Card (above .bottom-nav) */
+.agent-map-preview {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 92px;
+  z-index: 25;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 12px 13px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  animation: mapCardIn 0.18s ease-out;
+}
+
+.agent-map-preview.open {
+  display: flex;
+}
+
+@keyframes mapCardIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.amp-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.amp-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff4eb;
+  flex-shrink: 0;
+  background: #f1f5f9;
+}
+
+.amp-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.amp-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.amp-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amp-meta {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amp-zone {
+  font-size: 11px;
+  font-weight: 700;
+  color: #FF7900;
+  margin-top: 2px;
+}
+
+.amp-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f5f9;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.amp-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.amp-btn-primary {
+  height: 36px;
+  border-radius: 11px;
+  border: none;
+  background: #FF7900;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.amp-btn-secondary {
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.agents-empty-box {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 36px 18px;
+  color: #64748b;
+  font-size: 13px;
+}

@@ -8,6 +8,7 @@
   <meta http-equiv="Expires" content="0">
   
   <link rel="icon" type="image/png" href="assets/replica/logo-enkapta.png">
+  <script src="../web/assets/stats-data.js"></script>
 
   <style>
     /* Reset & Base */
@@ -760,6 +761,172 @@
       transform: scale(0.97);
       background: #000000;
     }
+
+    .hero-action-pill-orange {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 40px;
+      background: #FF7900;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(255, 121, 0, 0.35);
+      transition: all 0.18s ease;
+    }
+
+    .hero-action-pill-orange:active {
+      transform: scale(0.97);
+      background: #e66d00;
+    }
+
+    /* Mis Propiedades en Cuenta App */
+    .app-props-section {
+      background: #ffffff;
+      border-radius: 20px;
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .app-props-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .app-props-title { font-size: 15px; font-weight: 800; color: #0f172a; letter-spacing: -0.2px; }
+    .app-props-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+    .app-btn-publish-sm {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: none;
+      background: #FF7900;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .app-props-scroll {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scroll-snap-type: x mandatory;
+    }
+    .app-prop-card {
+      width: 256px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+    .app-prop-cover {
+      position: relative;
+      height: 126px;
+      background: #f3f4f6;
+      overflow: hidden;
+    }
+    .app-prop-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .app-prop-badges {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .app-prop-tag-orange {
+      padding: 3px 8px;
+      border-radius: 9999px;
+      background: #FF7900;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .app-prop-tag-status {
+      padding: 3px 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #111827;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .app-prop-body {
+      padding: 11px 12px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .app-prop-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-prop-loc {
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-prop-price { font-size: 15px; font-weight: 900; color: #FF7900; }
+    .app-prop-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 7px 6px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      text-align: center;
+    }
+    .app-prop-kpi-v { font-size: 11.5px; font-weight: 800; color: #0f172a; }
+    .app-prop-kpi-l { font-size: 9px; font-weight: 600; color: #94a3b8; }
+    .app-prop-stats-btn {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #1f2937;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+    }
+    .app-prop-stats-btn:active { background: #fff7ed; border-color: #FF7900; color: #FF7900; }
 
     /* 1. BARRA DE ESTADÍSTICAS UNIFICADA (Elegante, sin bloques toscos) */
     .profile-stats-unified {
@@ -2012,28 +2179,38 @@
             </span>
           </h2>
 
-          <!-- Role & Plan Badge Row -->
+          <!-- Role Badge Row -->
           <div class="profile-hero-badge-wrap">
-            <span id="app-hero-role-pill" class="profile-hero-badge">Plan Visitante</span>
+            <span id="app-hero-role-pill" class="profile-hero-badge">Cuenta verificada</span>
           </div>
 
-          <!-- Action Buttons: Ver perfil público & Editar perfil -->
-          <div class="profile-hero-actions-row">
-            <a href="perfil.html?u=me" class="hero-action-pill-glass" title="Ver tu vitrina pública tal como la ven tus clientes">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
+          <!-- Action Buttons: Ver mis estadísticas (si tiene propiedades) + Ver perfil público & Editar perfil -->
+          <div style="position: relative; z-index: 10; width: 100%; padding: 0 8px; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;">
+            <a id="app-btn-hero-stats" href="estadisticas.html" class="hero-action-pill-orange" title="Ver dashboard de estadísticas">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"></path>
+                <path d="m19 9-5 5-4-4-3 3"></path>
               </svg>
-              <span>Ver perfil público</span>
+              <span>Ver mis estadísticas</span>
             </a>
-            <button type="button" class="hero-action-pill-solid" onclick="openEditProfileModal()" title="Editar perfil completo">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-              <span>Editar perfil</span>
-            </button>
+
+            <div class="profile-hero-actions-row" style="margin-top: 0; padding: 0;">
+              <a href="perfil.html?u=me" class="hero-action-pill-glass" title="Ver tu vitrina pública tal como la ven tus clientes">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+                <span>Ver perfil público</span>
+              </a>
+              <button type="button" class="hero-action-pill-solid" onclick="openEditProfileModal()" title="Editar perfil completo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                <span>Editar perfil</span>
+              </button>
+            </div>
           </div>
 
         </div>
@@ -2041,25 +2218,10 @@
         <!-- 3. FLOATING ROUNDED CARD GROUPS -->
         <div class="profile-cards-container">
 
-          <!-- 1. BARRA DE ESTADÍSTICAS UNIFICADA (Elegante y moderna con iconos en naranja) -->
+          <!-- 1. BARRA DE ESTADÍSTICAS UNIFICADA (Sin tarjeta de Visitante) -->
           <div class="profile-stats-unified">
-            <!-- Stat 1: Plan actual -->
-            <div class="stat-unified-cell">
-              <div class="stat-cell-icon-wrap">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="6"/>
-                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-                </svg>
-              </div>
-              <div class="stat-cell-content">
-                <span class="stat-cell-title">Plan actual</span>
-                <div class="stat-cell-main" id="app-stat-plan-name">Visitante</div>
-                <span class="stat-cell-action" id="app-stat-plan-desc">Plan gratuito</span>
-              </div>
-            </div>
-
-            <!-- Stat 2: Propiedades activas -->
-            <a href="planes.html" class="stat-unified-cell" title="Activar cupo para publicar">
+            <!-- Stat 1: Propiedades activas -->
+            <a href="#app-mis-propiedades" class="stat-unified-cell" title="Ver tus propiedades">
               <div class="stat-cell-icon-wrap">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
@@ -2068,8 +2230,23 @@
               </div>
               <div class="stat-cell-content">
                 <span class="stat-cell-title">Propiedades</span>
-                <div class="stat-cell-main" id="app-stat-props-quota">0 / 0 cupos</div>
-                <span class="stat-cell-action link-orange" id="app-stat-props-action">Activar cupo →</span>
+                <div class="stat-cell-main" id="app-stat-props-quota">0 activas</div>
+                <span class="stat-cell-action link-orange" id="app-stat-props-action">Ver listado →</span>
+              </div>
+            </a>
+
+            <!-- Stat 2: Estadísticas (30 días) -->
+            <a href="estadisticas.html" class="stat-unified-cell" id="app-stat-analytics-cell" title="Ver estadísticas">
+              <div class="stat-cell-icon-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"/>
+                  <path d="m19 9-5 5-4-4-3 3"/>
+                </svg>
+              </div>
+              <div class="stat-cell-content">
+                <span class="stat-cell-title">Impresiones</span>
+                <div class="stat-cell-main" id="app-stat-impr-total">0</div>
+                <span class="stat-cell-action link-orange">Ver estadísticas →</span>
               </div>
             </a>
 
@@ -2104,6 +2281,19 @@
                 </span>
               </div>
             </div>
+          </div>
+
+          <!-- 1B. SECCIÓN MIS PROPIEDADES + ACCESO A ESTADÍSTICAS (Igual al navegador) -->
+          <div id="app-mis-propiedades" class="app-props-section">
+            <div class="app-props-head">
+              <div>
+                <h3 class="app-props-title">Mis propiedades</h3>
+                <p id="app-my-props-sub" class="app-props-sub">Cargando tus publicaciones...</p>
+              </div>
+              <a href="planes.html" class="app-btn-publish-sm">+ Publicar</a>
+            </div>
+
+            <div id="app-my-props-scroll" class="app-props-scroll no-scrollbar"></div>
           </div>
 
           <!-- 2. CHECKLIST: COMPLETA TU PERFIL PROFESIONAL (Exacto a la Web) -->
@@ -2290,6 +2480,24 @@
 
           <!-- 5. MENÚ DE CUENTA Y AJUSTES (Estilo Limpio y Abierto sin cuadro ni rayas) -->
           <div class="profile-clean-menu">
+
+            <!-- 0. Mis Estadísticas (solo visible si tiene propiedades cargadas) -->
+            <div id="app-menu-my-stats" class="clean-menu-item" style="display: none;" onclick="window.location.href='estadisticas.html'">
+              <div class="clean-item-left">
+                <div class="clean-menu-icon" style="color: #FF7900;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7900" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"/>
+                    <path d="m19 9-5 5-4-4-3 3"/>
+                  </svg>
+                </div>
+                <span class="clean-menu-text">Mis Estadísticas</span>
+              </div>
+              <div class="clean-menu-chevron">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </div>
+            </div>
             
             <!-- 1. Mis Propiedades -->
             <div class="clean-menu-item" onclick="window.location.href='planes.html'">
@@ -3393,31 +3601,100 @@
       // Hydrate plan and role stats
       const currentPlan = localStorage.getItem('enkapta_user_plan') || (isCarlos ? 'Sin plan' : 'Pixel');
       const currentRole = localStorage.getItem('enkapta_user_role') || (isCarlos ? 'Visitante' : 'Propietario');
-      const userProps = JSON.parse(localStorage.getItem('enkapta_user_properties') || '[]');
+      const userProps = (typeof EnkaptaStats !== 'undefined')
+        ? EnkaptaStats.getUserProperties()
+        : JSON.parse(localStorage.getItem('enkapta_user_properties') || '[]');
       const propCount = userProps.length;
+
+      const menuStatsEl = document.getElementById('app-menu-my-stats');
+      if (menuStatsEl) {
+        menuStatsEl.style.display = propCount > 0 ? 'flex' : 'none';
+      }
+
+      const heroStatsBtn = document.getElementById('app-btn-hero-stats');
+      if (heroStatsBtn) heroStatsBtn.style.display = propCount > 0 ? 'flex' : 'none';
+
+      const activePropsCount = userProps.filter(p => p.status !== 'paused').length;
 
       const rolePill = document.getElementById('app-hero-role-pill');
       if (rolePill) {
-        if (currentPlan === 'Sin plan') {
-          rolePill.textContent = 'Sin plan · Visitante';
-        } else {
-          rolePill.textContent = `Plan ${currentPlan} · ${currentRole}`;
-        }
+        rolePill.textContent = 'Cuenta verificada';
       }
 
-      const statPlanName = document.getElementById('app-stat-plan-name');
-      const statPlanDesc = document.getElementById('app-stat-plan-desc');
       const statPropsQuota = document.getElementById('app-stat-props-quota');
-
-      if (statPlanName) statPlanName.textContent = currentPlan;
-      if (statPlanDesc) statPlanDesc.textContent = (currentPlan === 'Sin plan') ? 'Plan gratuito' : 'Plan activo';
       if (statPropsQuota) {
-        if (currentPlan === 'Sin plan') {
-          statPropsQuota.textContent = '0 / 0 cupos';
-        } else if (currentPlan === 'Pixel') {
-          statPropsQuota.textContent = `${propCount} / 10 cupos`;
+        statPropsQuota.textContent = `${activePropsCount} ${activePropsCount === 1 ? 'activa' : 'activas'}`;
+      }
+
+      const statImprEl = document.getElementById('app-stat-impr-total');
+      if (statImprEl && typeof EnkaptaStats !== 'undefined' && propCount > 0) {
+        const agg = EnkaptaStats.getAggregateStats(userProps, 30);
+        statImprEl.textContent = EnkaptaStats.formatNumber(agg.totals.impressions);
+      }
+
+      // Render Mis Propiedades cards in Cuenta App
+      const myPropsSub = document.getElementById('app-my-props-sub');
+      const myPropsScroll = document.getElementById('app-my-props-scroll');
+      if (myPropsSub) {
+        myPropsSub.textContent = propCount > 0
+          ? `${activePropsCount} ${activePropsCount === 1 ? 'propiedad activa' : 'propiedades activas'} de ${propCount} cargadas`
+          : 'Aún no tienes propiedades publicadas.';
+      }
+      if (myPropsScroll) {
+        if (!propCount) {
+          myPropsScroll.innerHTML = `<div style="width:100%;padding:16px;text-align:center;border-radius:12px;background:#f8fafc;font-size:12px;color:#64748b;">Publica tu primera propiedad para activar tus estadísticas.</div>`;
         } else {
-          statPropsQuota.textContent = `${propCount} cupos`;
+          myPropsScroll.innerHTML = userProps.map(p => {
+            const isPaused = p.status === 'paused';
+            const isRent = (p.negocio === 'Alquiler') || ((p.category || '').toLowerCase().includes('alquiler'));
+            const cover = !p.cover ? '../web/assets/properties/fav-apto.jpg' : (p.cover.startsWith('assets/properties/') ? '../web/' + p.cover : p.cover);
+            const loc = p.location || [p.sector, p.municipality || p.city, p.state].filter(Boolean).join(', ') || 'Venezuela';
+            const priceStr = 'USD ' + (Number(p.price) || 0).toLocaleString('de-DE') + (isRent ? '/mes' : '');
+            const qs = (typeof EnkaptaStats !== 'undefined') ? EnkaptaStats.getPropertyStats(p, 30) : null;
+
+            const propUrl = `propiedad.html?id=${encodeURIComponent(p.id)}`;
+            return `
+              <div class="app-prop-card">
+                <a href="${propUrl}" class="app-prop-cover" style="display:block;text-decoration:none;color:inherit;" title="Ver propiedad">
+                  <img src="${cover}" alt="${p.title}">
+                  <div class="app-prop-badges">
+                    <span class="app-prop-tag-orange">${isRent ? 'Alquiler' : 'Venta'}</span>
+                    <span class="app-prop-tag-status">
+                      <span style="width:6px;height:6px;border-radius:50%;background:${isPaused ? '#cbd5e1' : '#059669'};"></span>
+                      ${isPaused ? 'Pausada' : 'Activa'}
+                    </span>
+                  </div>
+                </a>
+                <div class="app-prop-body">
+                  <a href="${propUrl}" style="display:block;text-decoration:none;color:inherit;">
+                    <div class="app-prop-name">${p.title}</div>
+                    <div class="app-prop-loc">${loc}</div>
+                    <div class="app-prop-price" style="margin-top:6px;">${priceStr}</div>
+                  </a>
+                  ${qs ? `
+                    <div class="app-prop-kpis">
+                      <div>
+                        <div class="app-prop-kpi-v">${EnkaptaStats.formatNumber(qs.impressions)}</div>
+                        <div class="app-prop-kpi-l">Impr.</div>
+                      </div>
+                      <div>
+                        <div class="app-prop-kpi-v">${EnkaptaStats.formatNumber(qs.favorites)}</div>
+                        <div class="app-prop-kpi-l">Fav.</div>
+                      </div>
+                      <div>
+                        <div class="app-prop-kpi-v" style="color:#FF7900;">${EnkaptaStats.formatNumber(qs.contactsTotal)}</div>
+                        <div class="app-prop-kpi-l">Cont.</div>
+                      </div>
+                    </div>
+                  ` : ''}
+                  <a href="estadisticas-propiedad.html?id=${encodeURIComponent(p.id)}" class="app-prop-stats-btn">
+                    <span>Ver estadísticas</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                  </a>
+                </div>
+              </div>
+            `;
+          }).join('');
         }
       }
 

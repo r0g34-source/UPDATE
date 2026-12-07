@@ -6,6 +6,7 @@
   <title>Enkapta App · Tus Propiedades</title>
   
   <link rel="icon" type="image/png" href="assets/replica/logo-enkapta.png">
+  <script src="../web/assets/stats-data.js"></script>
   
   <!-- Leaflet Map CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -2306,6 +2307,7 @@
             Tus Propiedades
             <span class="section-badge" id="prop-count-badge">0 registradas</span>
           </h2>
+          <a href="estadisticas.html" id="btn-app-all-stats" style="display:none;font-size:12px;font-weight:700;color:#FF7900;text-decoration:none;white-space:nowrap;">Estadísticas →</a>
         </div>
 
         <!-- Add Property Button -->
@@ -5163,8 +5165,12 @@
     };
 
     function renderPropertiesList() {
-      const userProps = JSON.parse(localStorage.getItem('enkapta_user_properties') || '[]');
+      const userProps = (typeof EnkaptaStats !== 'undefined')
+        ? EnkaptaStats.getUserProperties()
+        : JSON.parse(localStorage.getItem('enkapta_user_properties') || '[]');
       const count = userProps.length;
+      const allStatsLink = document.getElementById('btn-app-all-stats');
+      if (allStatsLink) allStatsLink.style.display = count > 0 ? 'inline-flex' : 'none';
       const currentPlan = localStorage.getItem('enkapta_user_plan') || 'Pixel';
       const planConfig = ENKAPTA_PLANS[currentPlan] || ENKAPTA_PLANS['Pixel'];
       const totalAllowed = planConfig.quota;
@@ -5237,14 +5243,19 @@
           const card = document.createElement('div');
           card.className = 'property-card-item';
 
-          const priceStr = '$' + Number(prop.price).toLocaleString('en-US') + (prop.negocio === 'Alquiler' ? ' / mes' : '');
+          const isRentProp = (prop.negocio === 'Alquiler') || ((prop.category || '').toLowerCase().includes('alquiler'));
+          const priceStr = '$' + Number(prop.price || 0).toLocaleString('en-US') + (isRentProp ? ' / mes' : '');
+          const coverSrc = (!prop.cover)
+            ? '../web/assets/properties/fav-apto.jpg'
+            : (prop.cover.startsWith('assets/properties/') ? '../web/' + prop.cover : prop.cover);
+          const locLabel = prop.location || [prop.sector, prop.city || prop.municipality, prop.state].filter(Boolean).join(', ') || 'Venezuela';
 
           card.innerHTML = `
             <div class="prop-card-cover-wrap">
-              <img src="${prop.cover}" class="prop-card-img" alt="${prop.title}">
+              <img src="${coverSrc}" class="prop-card-img" alt="${prop.title}">
               <div class="prop-card-badge-top">
-                <span class="prop-pill-badge prop-pill-orange">${prop.category || 'Apartamento'}</span>
-                <span class="prop-pill-badge">${prop.negocio || 'Venta'}</span>
+                <span class="prop-pill-badge prop-pill-orange">${prop.type || prop.category || 'Inmueble'}</span>
+                <span class="prop-pill-badge">${prop.negocio || (isRentProp ? 'Alquiler' : 'Venta')}</span>
               </div>
             </div>
             <div class="prop-card-body">
@@ -5252,15 +5263,15 @@
               <div class="prop-card-title">${prop.title}</div>
               <div class="prop-card-location">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span>${prop.location}</span>
+                <span>${locLabel}</span>
               </div>
               <div class="prop-card-specs">
-                <span>📐 ${prop.area} m²</span>
-                <span>🛏️ ${prop.rooms} Hab</span>
-                <span>🚿 ${prop.baths} Baños</span>
-                <span>🚗 ${prop.parking} Puesto</span>
+                <span>📐 ${prop.area || 0} m²</span>
+                <span>🛏️ ${prop.rooms || 0} Hab</span>
+                <span>🚿 ${prop.baths || 0} Baños</span>
+                <span>🚗 ${prop.parking || 0} Puesto</span>
               </div>
-              <div class="prop-card-actions">
+              <div class="prop-card-actions" style="flex-wrap:wrap;gap:6px;">
                 <button type="button" class="btn-prop-action btn-prop-action-del" onclick="deleteProperty('${prop.id}')" title="Eliminar propiedad">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="3 6 5 6 21 6"></polyline>
@@ -5274,11 +5285,11 @@
                   </svg>
                   <span>Editar</span>
                 </button>
-                <button type="button" class="btn-prop-action btn-prop-action-view" onclick="window.location.href='propiedad.html?id=${prop.id}'" title="Ver detalle de propiedad">
-                  <span>Ver Detalle</span>
+                <button type="button" class="btn-prop-action btn-prop-action-view" onclick="window.location.href='estadisticas-propiedad.html?id=${encodeURIComponent(prop.id)}'" title="Ver estadísticas de esta propiedad">
+                  <span>Estadísticas</span>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
+                    <path d="M7 17 17 7"></path>
+                    <path d="M7 7h10v10"></path>
                   </svg>
                 </button>
               </div>

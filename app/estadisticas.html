@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Mis estadísticas · Enkapta App</title>
+  <link rel="icon" type="image/png" href="assets/replica/logo-enkapta.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="assets/stats-mobile.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="../web/assets/stats-data.js"></script>
+  <script src="../web/assets/stats-pdf.js"></script>
+  <script src="assets/stats-mobile.js"></script>
+
+  <style>
+    /* Page-specific styles: General Portfolio Stats */
+    .custom-dd-wrap { position: relative; display: inline-block; }
+    .custom-dd-btn {
+      height: 30px;
+      padding: 0 10px 0 12px;
+      border-radius: 9999px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #374151;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .custom-dd-btn.open { border-color: #111827; color: #111827; }
+    .custom-dd-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 142px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      padding: 4px;
+      z-index: 65;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .custom-dd-menu.open { display: flex; }
+    .custom-dd-opt {
+      width: 100%;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .custom-dd-opt:active, .custom-dd-opt:hover { background: #f9fafb; }
+    .custom-dd-opt.selected { background: #fff7ed; color: #111827; font-weight: 700; }
+
+    /* Portfolio Donut */
+    .donut-wrap { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+    .donut-wrap .donut-box { width: 112px; height: 112px; flex-shrink: 0; }
+    .donut-wrap .donut-center-lbl { font-size: 9.5px; }
+    .donut-wrap .donut-center-num { font-size: 20px; }
+    .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .donut-leg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* Search & Property List */
+    .search-box { position: relative; margin-bottom: 8px; }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 34px;
+      border-radius: 9999px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      font-family: inherit;
+      font-size: 12px;
+      color: #111827;
+      outline: none;
+    }
+    .search-input:focus { border-color: #FF7900; background: #ffffff; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; }
+
+    .prop-list { display: flex; flex-direction: column; gap: 10px; }
+    .prop-item {
+      border: 1px solid #eef0f3;
+      border-radius: 14px;
+      padding: 11px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prop-top { display: flex; align-items: center; gap: 10px; }
+    .prop-thumb { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; border: 1px solid #f3f4f6; flex-shrink: 0; }
+    .prop-meta { flex: 1; min-width: 0; }
+    .prop-title { font-size: 13px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prop-sub { font-size: 11px; color: #6b7280; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-inline { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; margin-top: 3px; }
+    .status-active { color: #111827; font-weight: 600; }
+    .status-paused { color: #9ca3af; font-weight: 500; }
+
+    .prop-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      background: #f9fafb;
+      text-align: center;
+    }
+    .pm-val { font-size: 12.5px; font-weight: 800; color: #111827; font-variant-numeric: tabular-nums; }
+    .pm-lbl { font-size: 9.5px; font-weight: 600; color: #9ca3af; margin-top: 1px; }
+    .pm-delta { font-size: 9px; font-weight: 700; margin-top: 1px; }
+
+    .prop-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-pause-mini {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #6b7280;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-detail-link {
+      flex: 1;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #111827;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+    }
+    .btn-detail-link:active { background: #fff4eb; border-color: #FF7900; color: #FF7900; }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport">
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-left">
+        <span>4:25</span>
+      </div>
+      <div class="status-right">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98A16.88 16.88 0 0 0 12 4z"/></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+        <span style="font-size: 11px;">98%</span>
+      </div>
+    </div>
+
+    <!-- Top Header -->
+    <div class="screen-header">
+      <a href="cuenta.html" class="header-icon-btn" title="Volver a mi cuenta">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      </a>
+      <div class="header-title-wrap">
+        <div class="header-title">Mis estadísticas</div>
+        <div class="header-sub" id="app-header-sub">Resumen de tu cartera</div>
+      </div>
+      <button type="button" class="header-icon-btn" onclick="openPdfSheet()" title="Compartir reporte PDF">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
+      </button>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div class="scroll-body">
+
+      <!-- Date & Compare Controls -->
+      <div class="controls-row">
+        <button type="button" class="pill-btn" onclick="openDateSheet('range')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          <span id="btn-range-text">7 Nov – 6 Dic</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <button type="button" id="btn-compare-pill" class="pill-btn" onclick="openDateSheet('compare')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+          <span id="btn-compare-text">Comparar</span>
+        </button>
+
+        <button type="button" id="btn-compare-clear" class="pill-clear-btn" style="display:none;" onclick="clearCompare()" title="Quitar comparación">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- 6 Main KPIs (2x3) -->
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <span class="kpi-label">Impresiones</span>
+          <div class="kpi-value" id="m-impr">0</div>
+          <div class="kpi-foot">
+            <span id="m-impr-delta" class="delta-pos">+0%</span>
+            <span id="m-impr-sub" class="kpi-sub">vs anterior</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-label">Tasa de clics</span>
+          <div class="kpi-value" id="m-ctr">0.0%</div>
+          <div class="kpi-foot">
+            <span id="m-ctr-delta" class="delta-pos">+0 pts</span>
+            <span id="m-ctr-sub" class="kpi-sub">0 visitas</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-label">Favoritos</span>
+          <div class="kpi-value" id="m-favs">0</div>
+          <div class="kpi-foot">
+            <span id="m-favs-delta" class="delta-pos">+0%</span>
+            <span id="m-favs-sub" class="kpi-sub">guardados</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-label">Contactos</span>
+          <div class="kpi-value" id="m-contacts">0</div>
+          <div class="kpi-foot">
+            <span id="m-contacts-delta" class="delta-pos">+0%</span>
+            <span id="m-contacts-sub" class="kpi-sub">0 WA · 0 ll.</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-label">Compartidos</span>
+          <div class="kpi-value" id="m-shares">0</div>
+          <div class="kpi-foot">
+            <span id="m-shares-delta" class="delta-pos">+0%</span>
+            <span id="m-shares-sub" class="kpi-sub">enlaces</span>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="kpi-label">Ofertas</span>
+          <div class="kpi-value" id="m-offers">0</div>
+          <div class="kpi-foot">
+            <span id="m-offers-delta" class="delta-pos">+0%</span>
+            <span id="m-offers-sub" class="kpi-sub">recibidas</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interés real (3 mini KPIs) -->
+      <div class="interest-grid">
+        <div class="interest-tile">
+          <span class="kpi-label">Tour 360°</span>
+          <div class="interest-val" id="m-tour360">0%</div>
+          <span id="m-tour360-sub" class="kpi-sub" style="font-size:10px;">0 aperturas</span>
+        </div>
+        <div class="interest-tile">
+          <span class="kpi-label">Tiempo ficha</span>
+          <div class="interest-val" id="m-time">0m 00s</div>
+          <span id="m-time-sub" class="kpi-sub" style="font-size:10px;">por visita</span>
+        </div>
+        <div class="interest-tile">
+          <span class="kpi-label">Recurrentes</span>
+          <div class="interest-val" id="m-returning">0</div>
+          <span id="m-returning-sub" class="kpi-sub" style="font-size:10px;">0% volvieron</span>
+        </div>
+      </div>
+
+      <!-- Linear Daily Chart -->
+      <div class="app-card">
+        <div class="card-head">
+          <span class="card-title">Evolución por días</span>
+          <div class="custom-dd-wrap" id="dd-scope-wrap">
+            <button type="button" class="custom-dd-btn" id="dd-scope-btn" onclick="toggleCustomDropdown('scope', event)">
+              <span id="dd-scope-label">Todas</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="custom-dd-menu" id="dd-scope-menu">
+              <button type="button" class="custom-dd-opt selected" data-val="all" onclick="pickScope('all', 'Todas')"><span>Todas</span><span class="dd-check" style="color:#FF7900;">✓</span></button>
+              <button type="button" class="custom-dd-opt" data-val="active" onclick="pickScope('active', 'Activas')"><span>Activas</span><span class="dd-check" style="color:#FF7900;display:none;">✓</span></button>
+              <button type="button" class="custom-dd-opt" data-val="paused" onclick="pickScope('paused', 'Pausadas')"><span>Pausadas</span><span class="dd-check" style="color:#FF7900;display:none;">✓</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="seg-tabs">
+          <button type="button" id="mtab-impressions" class="seg-tab active" onclick="setMetric('impressions')">Impresiones</button>
+          <button type="button" id="mtab-views" class="seg-tab" onclick="setMetric('views')">Alcance</button>
+          <button type="button" id="mtab-contacts" class="seg-tab" onclick="setMetric('contacts')">Contactos</button>
+        </div>
+
+        <div id="m-chart-legend" class="chart-legend">
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span class="legend-line-solid"></span><strong id="m-leg-cur" style="color:#111827;">Actual</strong></span>
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span class="legend-line-dash"></span><span id="m-leg-comp">Comparado</span></span>
+        </div>
+
+        <div style="position:relative; height:185px; width:100%;">
+          <canvas id="mobile-line-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tu Cartera Donut -->
+      <div class="app-card">
+        <div class="card-head" style="margin-bottom:6px;">
+          <span class="card-title">Tu cartera</span>
+        </div>
+        <div class="donut-wrap">
+          <div class="donut-box">
+            <canvas id="mobile-donut-chart"></canvas>
+            <div class="donut-center">
+              <span class="donut-center-lbl">Montadas</span>
+              <span class="donut-center-num" id="m-donut-total">0</span>
+            </div>
+          </div>
+          <div class="donut-legend" id="m-donut-legend"></div>
+        </div>
+      </div>
+
+      <!-- Detalle de Propiedades -->
+      <div class="app-card">
+        <div class="card-head">
+          <span class="card-title">Tus propiedades</span>
+          <div class="custom-dd-wrap" id="dd-sort-wrap">
+            <button type="button" class="custom-dd-btn" id="dd-sort-btn" onclick="toggleCustomDropdown('sort', event)">
+              <span id="dd-sort-label">Impresiones</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="custom-dd-menu" id="dd-sort-menu">
+              <button type="button" class="custom-dd-opt selected" data-val="impressions" onclick="pickSort('impressions', 'Impresiones')"><span>Impresiones</span><span class="dd-check" style="color:#FF7900;">✓</span></button>
+              <button type="button" class="custom-dd-opt" data-val="contactsTotal" onclick="pickSort('contactsTotal', 'Contactos')"><span>Contactos</span><span class="dd-check" style="color:#FF7900;display:none;">✓</span></button>
+              <button type="button" class="custom-dd-opt" data-val="ctr" onclick="pickSort('ctr', 'CTR')"><span>CTR</span><span class="dd-check" style="color:#FF7900;display:none;">✓</span></button>
+              <button type="button" class="custom-dd-opt" data-val="favorites" onclick="pickSort('favorites', 'Favoritos')"><span>Favoritos</span><span class="dd-check" style="color:#FF7900;display:none;">✓</span></button>
+              <button type="button" class="custom-dd-opt" data-val="offersCount" onclick="pickSort('offersCount', 'Ofertas')"><span>Ofertas</span><span class="dd-check" style="color:#FF7900;display:none;">✓</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="m-search-input" class="search-input" placeholder="Buscar propiedad o zona..." oninput="setSearch(this.value)">
+        </div>
+
+        <div class="seg-tabs" style="margin-bottom:12px;">
+          <button type="button" id="mflt-all" class="seg-tab active" onclick="setFilter('all')">Todas</button>
+          <button type="button" id="mflt-active" class="seg-tab" onclick="setFilter('active')">Activas</button>
+          <button type="button" id="mflt-paused" class="seg-tab" onclick="setFilter('paused')">Pausadas</button>
+        </div>
+
+        <div id="m-prop-list" class="prop-list"></div>
+      </div>
+
+    </div>
+
+    <!-- Native Bottom Sheet: Calendario / Comparar -->
+    <div id="date-sheet-backdrop" class="sheet-backdrop" onclick="if(event.target===this) closeDateSheet()">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <span class="sheet-title" id="date-sheet-title">Seleccionar fechas</span>
+          <button type="button" class="sheet-close" onclick="closeDateSheet()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div id="date-sheet-presets" class="preset-chips"></div>
+
+        <div>
+          <div class="cal-header">
+            <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(-1)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span id="cal-month-label" style="font-size:13px; font-weight:700; color:#111827;">Diciembre 2026</span>
+            <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(1)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div class="cal-grid" id="cal-grid-body"></div>
+        </div>
+
+        <div class="date-inputs-row">
+          <label>
+            <span style="display:block;font-size:10px;font-weight:700;color:#9ca3af;margin-bottom:3px;">DESDE</span>
+            <input type="date" id="sheet-start-inp" class="date-inp" onchange="onSheetDateInput('start', this.value)">
+          </label>
+          <label>
+            <span style="display:block;font-size:10px;font-weight:700;color:#9ca3af;margin-bottom:3px;">HASTA</span>
+            <input type="date" id="sheet-end-inp" class="date-inp" onchange="onSheetDateInput('end', this.value)">
+          </label>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="btn-sheet-secondary" id="sheet-cancel-btn" onclick="closeDateSheet()">Cancelar</button>
+          <button type="button" class="btn-sheet-primary" id="sheet-apply-btn" onclick="applyDateSheet()">Aplicar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Native Bottom Sheet: Exportar / Compartir PDF -->
+    <div id="pdf-sheet-backdrop" class="sheet-backdrop" onclick="if(event.target===this) closePdfSheet()">
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div>
+            <div class="sheet-title">Exportar reporte</div>
+            <div id="pdf-sheet-sub" style="font-size:11px; color:#6b7280; margin-top:2px;">Resumen general · 7 Nov – 6 Dic, 2026</div>
+          </div>
+          <button type="button" class="sheet-close" onclick="closePdfSheet()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="pdf-file-strip">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="pdf-tag">PDF</span>
+            <div style="min-width:0;">
+              <div id="pdf-sheet-filename" style="font-size:11.5px;font-weight:700;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Enkapta-Cartera.pdf</div>
+              <div style="font-size:10px;color:#9ca3af;">KPIs, gráfico y detalle</div>
+            </div>
+          </div>
+          <button type="button" onclick="handlePdfAction('preview')" style="border:none;background:none;color:#4b5563;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Vista previa ↗</button>
+        </div>
+
+        <div>
+          <label style="display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bottom:5px;">Nota para el destinatario <span style="color:#9ca3af;font-weight:400;">(opcional)</span></label>
+          <textarea id="pdf-sheet-note" rows="2" maxlength="240" class="note-textarea" placeholder="Ej. Actualizamos fotos y subieron las consultas..."></textarea>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="btn-sheet-primary" onclick="handlePdfAction('download')">Descargar PDF</button>
+          <button type="button" class="btn-sheet-secondary" onclick="handlePdfAction('share')">Compartir</button>
+        </div>
+
+        <button type="button" onclick="handlePdfAction('whatsapp')" style="width:100%;height:36px;border:none;background:#f9fafb;border-radius:10px;color:#374151;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;">
+          Enviar resumen por WhatsApp →
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="app-toast" class="app-toast">Actualizado</div>
+
+    <!-- Floating Bottom Nav -->
+    <nav class="bottom-nav">
+      <a href="index.html" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a2 2 0 0 1-2 2h-4a1 1 0 0 1-1-1v-5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v5a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V10.5z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="explorar.html" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><path d="M12 7l3 2.5V13h-2v-2h-2v2H9V9.5L12 7z"/></svg>
+        <span>Explorar</span>
+      </a>
+      <div class="nav-plus-wrapper">
+        <button class="nav-plus-btn" title="Publicar propiedad" onclick="window.location.href='planes.html'">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <a href="favoritos.html" class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Favoritos</span>
+      </a>
+      <a href="cuenta.html" class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FF7900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Cuenta</span>
+      </a>
+    </nav>
+    <div class="android-indicator"></div>
+  </div>
+
+  <script>
+    const { resolveCover, fmtCompact, showToast, applyDelta, alignValues, createDateController, runPdfExport } = EnkaptaMobileStats;
+    const dateCtrl = createDateController(() => renderAll());
+
+    let currentMetric = 'impressions';
+    let currentScope = 'all';
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let currentSort = 'impressions';
+    let lineChart = null;
+    let donutChart = null;
+
+    function setMetric(m) {
+      currentMetric = m;
+      ['impressions', 'views', 'contacts'].forEach(k => {
+        document.getElementById(`mtab-${k}`)?.classList.toggle('active', k === m);
+      });
+      renderAll();
+    }
+
+    function closeAllDropdowns() {
+      ['scope', 'sort'].forEach(k => {
+        document.getElementById(`dd-${k}-menu`)?.classList.remove('open');
+        document.getElementById(`dd-${k}-btn`)?.classList.remove('open');
+      });
+    }
+
+    function toggleCustomDropdown(kind, ev) {
+      if (ev) ev.stopPropagation();
+      const menu = document.getElementById(`dd-${kind}-menu`);
+      const btn = document.getElementById(`dd-${kind}-btn`);
+      const isOpen = menu?.classList.contains('open');
+      closeAllDropdowns();
+      if (!isOpen && menu && btn) {
+        menu.classList.add('open');
+        btn.classList.add('open');
+      }
+    }
+
+    function syncDropdownSelected(kind, val) {
+      const menu = document.getElementById(`dd-${kind}-menu`);
+      if (!menu) return;
+      menu.querySelectorAll('.custom-dd-opt').forEach(opt => {
+        const match = opt.getAttribute('data-val') === val;
+        opt.classList.toggle('selected', match);
+        const ck = opt.querySelector('.dd-check');
+        if (ck) ck.style.display = match ? 'inline' : 'none';
+      });
+    }
+
+    function pickScope(val, label) {
+      currentScope = val;
+      document.getElementById('dd-scope-label').textContent = label;
+      syncDropdownSelected('scope', val);
+      closeAllDropdowns();
+      renderAll();
+    }
+
+    function pickSort(val, label) {
+      currentSort = val;
+      document.getElementById('dd-sort-label').textContent = label;
+      syncDropdownSelected('sort', val);
+      closeAllDropdowns();
+      renderAll();
+    }
+
+    document.addEventListener('click', () => closeAllDropdowns());
+
+    function setSearch(v) { currentSearch = String(v || '').trim().toLowerCase(); renderAll(); }
+    function setFilter(f) {
+      currentFilter = f;
+      ['all', 'active', 'paused'].forEach(k => {
+        document.getElementById(`mflt-${k}`)?.classList.toggle('active', k === f);
+      });
+      renderAll();
+    }
+
+    function togglePause(id) {
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === id);
+      if (!prop) return;
+      const next = prop.status === 'paused' ? 'active' : 'paused';
+      EnkaptaStats.updatePropertyStatus(id, { status: next });
+      renderAll();
+      showToast(next === 'paused' ? 'Propiedad pausada' : 'Propiedad reactivada');
+    }
+
+    function renderCharts(series, compSeries, portfolio) {
+      const { currentRange, compareEnabled, compareRange } = dateCtrl.state;
+      const ctx = document.getElementById('mobile-line-chart');
+      const legendEl = document.getElementById('m-chart-legend');
+
+      if (compareEnabled && compSeries) {
+        legendEl.classList.add('visible');
+        document.getElementById('m-leg-cur').textContent = fmtCompact(currentRange.start, currentRange.end);
+        document.getElementById('m-leg-comp').textContent = `vs ${fmtCompact(compareRange.start, compareRange.end)}`;
+      } else {
+        legendEl.classList.remove('visible');
+      }
+
+      if (ctx && typeof Chart !== 'undefined') {
+        const grad = ctx.getContext('2d').createLinearGradient(0, 0, 0, 180);
+        grad.addColorStop(0, 'rgba(255,121,0,0.22)');
+        grad.addColorStop(1, 'rgba(255,121,0,0.0)');
+        if (lineChart) lineChart.destroy();
+        const datasets = [{
+          label: currentMetric === 'impressions' ? 'Impresiones' : (currentMetric === 'views' ? 'Alcance' : 'Contactos'),
+          data: series.map(p => p[currentMetric]),
+          borderColor: '#FF7900',
+          backgroundColor: grad,
+          borderWidth: 2.3,
+          fill: true,
+          tension: 0.38,
+          pointRadius: 2.5,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#FF7900',
+          pointBorderWidth: 2
+        }];
+        if (compareEnabled && compSeries) {
+          datasets.push({
+            label: 'Comparado',
+            data: alignValues(series.length, compSeries, currentMetric),
+            borderColor: '#94a3b8',
+            borderWidth: 1.8,
+            borderDash: [4, 4],
+            fill: false,
+            tension: 0.38,
+            pointRadius: 2
+          });
+        }
+        lineChart = new Chart(ctx, {
+          type: 'line',
+          data: { labels: series.map(p => p.label), datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, border: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 }, maxTicksLimit: 5 } },
+              y: { beginAtZero: true, border: { display: false }, grid: { color: '#f3f4f6' }, ticks: { color: '#9ca3af', font: { size: 10 }, maxTicksLimit: 4 } }
+            }
+          }
+        });
+      }
+
+      // Portfolio Donut
+      document.getElementById('m-donut-total').textContent = portfolio.total;
+      const segs = [
+        { label: 'Activas en plan', value: portfolio.active, color: '#FF7900' },
+        { label: 'Pausadas', value: portfolio.paused, color: '#d1d5db' }
+      ];
+      document.getElementById('m-donut-legend').innerHTML = segs.map(s => `
+        <div class="donut-leg-row">
+          <span style="display:inline-flex;align-items:center;gap:6px;color:#4b5563;font-weight:500;">
+            <span style="width:8px;height:8px;border-radius:50%;background:${s.color};"></span>${s.label}
+          </span>
+          <strong style="color:#111827;font-variant-numeric:tabular-nums;">${s.value}</strong>
+        </div>
+      `).join('') + `<div style="font-size:11px;color:#9ca3af;padding-top:4px;border-top:1px solid #f3f4f6;">${portfolio.venta} en venta · ${portfolio.alquiler} en alquiler</div>`;
+
+      const dctx = document.getElementById('mobile-donut-chart');
+      if (dctx && typeof Chart !== 'undefined') {
+        if (donutChart) donutChart.destroy();
+        const nz = segs.filter(s => s.value > 0);
+        donutChart = new Chart(dctx, {
+          type: 'doughnut',
+          data: {
+            labels: nz.map(s => s.label),
+            datasets: [{ data: nz.map(s => s.value), backgroundColor: nz.map(s => s.color), borderWidth: 3, borderColor: '#ffffff', borderRadius: 6 }]
+          },
+          options: { responsive: true, maintainAspectRatio: true, cutout: '74%', plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    function renderAll() {
+      const { currentRange, compareEnabled, compareRange } = dateCtrl.state;
+      const user = EnkaptaStats.getUserData();
+      const props = EnkaptaStats.getUserProperties();
+
+      document.getElementById('app-header-sub').textContent = `${props.length} ${props.length === 1 ? 'propiedad' : 'propiedades'} · ${(user && user.name) || 'Mi cuenta'}`;
+      dateCtrl.syncControlPills();
+
+      const agg = EnkaptaStats.getAggregateStats(props, currentRange);
+      const prevAgg = EnkaptaStats.getAggregateStats(props, dateCtrl.getBaselineRange());
+
+      // 6 Main KPIs
+      document.getElementById('m-impr').textContent = EnkaptaStats.formatNumber(agg.totals.impressions);
+      applyDelta(document.getElementById('m-impr-delta'), EnkaptaStats.calcPercentDelta(agg.totals.impressions, prevAgg.totals.impressions));
+      document.getElementById('m-impr-sub').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.impressions)}` : 'vs anterior';
+
+      document.getElementById('m-ctr').textContent = `${agg.totals.ctr.toFixed(1)}%`;
+      applyDelta(document.getElementById('m-ctr-delta'), Number((agg.totals.ctr - prevAgg.totals.ctr).toFixed(1)), ' pts');
+      document.getElementById('m-ctr-sub').textContent = `${EnkaptaStats.formatNumber(agg.totals.views)} visitas`;
+
+      document.getElementById('m-favs').textContent = EnkaptaStats.formatNumber(agg.totals.favorites);
+      applyDelta(document.getElementById('m-favs-delta'), EnkaptaStats.calcPercentDelta(agg.totals.favorites, prevAgg.totals.favorites));
+      document.getElementById('m-favs-sub').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.favorites)}` : 'guardados';
+
+      document.getElementById('m-contacts').textContent = EnkaptaStats.formatNumber(agg.totals.contactsTotal);
+      applyDelta(document.getElementById('m-contacts-delta'), EnkaptaStats.calcPercentDelta(agg.totals.contactsTotal, prevAgg.totals.contactsTotal));
+      document.getElementById('m-contacts-sub').textContent = `${agg.totals.contactsWhatsapp} WA · ${agg.totals.contactsCall} ll.`;
+
+      document.getElementById('m-shares').textContent = EnkaptaStats.formatNumber(agg.totals.shares);
+      applyDelta(document.getElementById('m-shares-delta'), EnkaptaStats.calcPercentDelta(agg.totals.shares, prevAgg.totals.shares));
+      document.getElementById('m-shares-sub').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.shares)}` : 'enlaces';
+
+      document.getElementById('m-offers').textContent = EnkaptaStats.formatNumber(agg.totals.offersCount);
+      applyDelta(document.getElementById('m-offers-delta'), EnkaptaStats.calcPercentDelta(agg.totals.offersCount, prevAgg.totals.offersCount));
+      document.getElementById('m-offers-sub').textContent = compareEnabled ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.offersCount)}` : 'recibidas';
+
+      // Interest strip
+      document.getElementById('m-tour360').textContent = `${agg.totals.tour360Rate.toFixed(1)}%`;
+      document.getElementById('m-tour360-sub').textContent = `${EnkaptaStats.formatNumber(agg.totals.tour360Views)} aperturas`;
+      document.getElementById('m-time').textContent = agg.totals.avgTimeOnPageFormatted;
+      document.getElementById('m-time-sub').textContent = compareEnabled ? `vs ${prevAgg.totals.avgTimeOnPageFormatted}` : 'por visita';
+      document.getElementById('m-returning').textContent = EnkaptaStats.formatNumber(agg.totals.returningVisitors);
+      document.getElementById('m-returning-sub').textContent = `${agg.totals.returningRate}% volvieron`;
+
+      // Scoped line chart
+      let scoped = props;
+      if (currentScope === 'active') scoped = props.filter(p => p.status !== 'paused');
+      if (currentScope === 'paused') scoped = props.filter(p => p.status === 'paused');
+      const scopeList = scoped.length ? scoped : props;
+      const chartAgg = EnkaptaStats.getAggregateStats(scopeList, currentRange);
+      const compChartAgg = compareEnabled ? EnkaptaStats.getAggregateStats(scopeList, compareRange) : null;
+      renderCharts(chartAgg.dailySeries, compChartAgg ? compChartAgg.dailySeries : null, agg.portfolio);
+
+      // Filter tabs counts
+      document.getElementById('mflt-all').textContent = `Todas (${agg.portfolio.total})`;
+      document.getElementById('mflt-active').textContent = `Activas (${agg.portfolio.active})`;
+      document.getElementById('mflt-paused').textContent = `Pausadas (${agg.portfolio.paused})`;
+
+      // Property cards list
+      const prevMap = {};
+      prevAgg.perProperty.forEach(x => { prevMap[x.property.id] = x; });
+
+      const filtered = agg.perProperty
+        .filter(item => {
+          const p = item.property;
+          if (currentFilter === 'active' && p.status === 'paused') return false;
+          if (currentFilter === 'paused' && p.status !== 'paused') return false;
+          if (currentSearch) {
+            const hay = `${p.title || ''} ${p.sector || ''} ${p.municipality || ''} ${p.city || ''} ${p.state || ''}`.toLowerCase();
+            if (!hay.includes(currentSearch)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (Number(b[currentSort]) || 0) - (Number(a[currentSort]) || 0));
+
+      const listEl = document.getElementById('m-prop-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="text-align:center;padding:24px 10px;font-size:12px;color:#9ca3af;">No encontramos propiedades con ese filtro.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const p = item.property;
+        const prev = prevMap[p.id];
+        const isPaused = p.status === 'paused';
+        const loc = [p.sector, p.state].filter(Boolean).join(', ') || 'Venezuela';
+        const dImpr = compareEnabled && prev ? EnkaptaStats.calcPercentDelta(item.impressions, prev.impressions) : null;
+        const dCont = compareEnabled && prev ? EnkaptaStats.calcPercentDelta(item.contactsTotal, prev.contactsTotal) : null;
+        const fmtMiniD = (d) => d === null ? '' : `<div class="pm-delta ${d > 0 ? 'delta-pos' : (d < 0 ? 'delta-neg' : 'delta-zero')}">${d > 0 ? '+' : ''}${d.toFixed(1)}%</div>`;
+
+        return `
+          <div class="prop-item">
+            <div class="prop-top">
+              <img src="${resolveCover(p.cover)}" class="prop-thumb" alt="${p.title}">
+              <div class="prop-meta">
+                <div class="prop-title">${p.title}</div>
+                <div class="prop-sub">${EnkaptaStats.formatCurrency(p.price)} · ${loc}</div>
+                <span class="status-inline ${isPaused ? 'status-paused' : 'status-active'}">
+                  <span class="status-dot ${isPaused ? 'dot-paused' : 'dot-active'}"></span>
+                  ${isPaused ? 'Pausada' : 'Activa'}
+                </span>
+              </div>
+            </div>
+
+            <div class="prop-metrics-row">
+              <div>
+                <div class="pm-val">${EnkaptaStats.formatNumber(item.impressions)}</div>
+                ${fmtMiniD(dImpr)}
+                <div class="pm-lbl">Impr.</div>
+              </div>
+              <div>
+                <div class="pm-val">${item.ctr}%</div>
+                <div class="pm-lbl">CTR</div>
+              </div>
+              <div>
+                <div class="pm-val" style="color:#FF7900;">${EnkaptaStats.formatNumber(item.contactsTotal)}</div>
+                ${fmtMiniD(dCont)}
+                <div class="pm-lbl">Contactos</div>
+              </div>
+              <div>
+                <div class="pm-val">${EnkaptaStats.formatNumber(item.offersCount)}</div>
+                <div class="pm-lbl">Ofertas</div>
+              </div>
+            </div>
+
+            <div class="prop-actions">
+              <button type="button" class="btn-pause-mini" onclick="togglePause('${p.id}')" title="${isPaused ? 'Reactivar' : 'Pausar'}">
+                ${isPaused
+                  ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>'
+                  : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+                }
+              </button>
+              <a href="estadisticas-propiedad.html?id=${encodeURIComponent(p.id)}" class="btn-detail-link">
+                <span>Ver estadísticas</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPdfSheet() {
+      const { currentRange } = dateCtrl.state;
+      const periodText = EnkaptaStats.formatRangeLabel(currentRange.start, currentRange.end);
+      document.getElementById('pdf-sheet-sub').textContent = `Resumen general de cartera · ${periodText}`;
+      document.getElementById('pdf-sheet-filename').textContent = `Enkapta-Cartera-${currentRange.end}.pdf`;
+      document.getElementById('pdf-sheet-backdrop').classList.add('open');
+    }
+
+    function closePdfSheet() {
+      document.getElementById('pdf-sheet-backdrop').classList.remove('open');
+    }
+
+    async function handlePdfAction(kind) {
+      const { currentRange, compareEnabled, compareRange } = dateCtrl.state;
+      const props = EnkaptaStats.getUserProperties();
+      const user = EnkaptaStats.getUserData();
+      const agg = EnkaptaStats.getAggregateStats(props, currentRange);
+      const prevAgg = EnkaptaStats.getAggregateStats(props, dateCtrl.getBaselineRange());
+      const customNote = (document.getElementById('pdf-sheet-note')?.value || '').trim();
+
+      const { doc, filename } = EnkaptaStatsPDF.buildGeneralPdf({
+        user, agg, prevAgg, currentRange, compareEnabled, compareRange,
+        chartCanvasId: 'mobile-line-chart',
+        customNote
+      });
+
+      const periodText = EnkaptaStats.formatRangeLabel(currentRange.start, currentRange.end);
+      const whatsappMessage = `📊 *Estadísticas Enkapta* (${periodText})\n• Impresiones: ${EnkaptaStats.formatNumber(agg.totals.impressions)}\n• CTR: ${agg.totals.ctr.toFixed(1)}%\n• Contactos: ${EnkaptaStats.formatNumber(agg.totals.contactsTotal)}\n• Ofertas: ${EnkaptaStats.formatNumber(agg.totals.offersCount)}${customNote ? `\n\n📝 ${customNote}` : ''}`;
+
+      await runPdfExport({
+        kind, doc, filename,
+        shareTitle: 'Estadísticas Enkapta',
+        whatsappMessage,
+        onClose: closePdfSheet
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      EnkaptaStats.ensureTestSession();
+      dateCtrl.load();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
