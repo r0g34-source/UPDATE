@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis estadísticas — Enkapta</title>
+  <meta name="description" content="Dashboard general de estadísticas, tráfico, propiedades mejor posicionadas y estado de tu cartera en Enkapta.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF (Reporte PDF vectorial) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#FF7900',
+              hover: '#E66D00',
+              glow: '#FF9433',
+              light: '#FFF4EB',
+              soft: '#FDBA74',
+              dark: '#CC6100'
+            },
+            surface: {
+              50: '#F9FAFB',
+              100: '#F3F4F6',
+              200: '#E5E7EB',
+              800: '#1F2937',
+              900: '#111827'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            'glow': '0 0 25px -5px rgba(255, 121, 0, 0.4)',
+            'card-hover': '0 20px 30px -10px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            'floating': '0 16px 48px -12px rgba(15, 23, 42, 0.18)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="assets/stats-web.css">
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/stats-data.js"></script>
+  <script src="assets/date-range-picker.js"></script>
+  <script src="assets/stats-pdf.js"></script>
+  <script src="assets/stats-web.js"></script>
+</head>
+<body class="text-gray-900 min-h-screen flex flex-col">
+
+  <!-- TOP BAR / HEADER GLOBAL DE ENKAPTA -->
+  <header class="bg-white sticky top-0 z-50 border-b border-gray-100 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+      
+        <!-- LEFT: Logo + Nav Items -->
+        <div class="flex items-center space-x-7 lg:space-x-9">
+          <a href="index.html" class="flex items-center gap-2 group shrink-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 shadow-2xs shrink-0 overflow-hidden">
+              <img src="assets/enkapta-logo1.png" alt="Enkapta Logo" class="w-8 h-8 object-contain rounded-lg"/>
+            </div>
+            <span class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-primary to-primary-glow bg-clip-text text-transparent">
+              Enkapta
+            </span>
+          </a>
+
+          <nav class="hidden md:flex items-center space-x-6 lg:space-x-7">
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="index.html">Inicio</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="propiedades.html">Propiedades</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="planes.html">Planes</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="quienes-somos.html">Quiénes somos</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="contacto.html">Contacto</a>
+          </nav>
+        </div>
+
+        <!-- RIGHT: Auth / Profile Button -->
+        <div class="hidden md:flex items-center space-x-3">
+          <div id="header-auth-container"></div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <div class="flex items-center md:hidden">
+          <button id="mobile-menu-btn" type="button" class="p-1.5 rounded-lg text-gray-800 hover:text-gray-900 hover:bg-white/60 focus:outline-none">
+            <i data-lucide="menu" stroke-width="1.75" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile Nav Flyout -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-gray-100 bg-white/95 backdrop-blur-md px-4 pt-3 pb-6 space-y-2 mt-2 rounded-2xl mx-4 shadow-lg">
+      <div id="mobile-auth-container"></div>
+      <a href="index.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Inicio</a>
+      <a href="propiedades.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Propiedades</a>
+      <a href="planes.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Planes</a>
+      <a href="quienes-somos.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Quiénes somos</a>
+      <a href="contacto.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Contacto</a>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 flex-1 w-full space-y-6">
+
+    <!-- NAVEGACIÓN SUPERIOR + SALUDO -->
+    <div class="space-y-3">
+      <a
+        href="mi-cuenta.html"
+        class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 transition-colors"
+      >
+        <i data-lucide="arrow-left" stroke-width="1.8" class="w-3.5 h-3.5"></i>
+        <span>Volver a mi cuenta</span>
+      </a>
+
+      <div>
+        <h1 id="dash-greeting" class="text-2xl sm:text-[32px] font-bold text-gray-900 tracking-tight leading-tight">
+          Mis estadísticas
+        </h1>
+        <p class="text-sm text-gray-400 font-normal mt-1">
+          Resumen general del alcance, tráfico y desempeño de tus propiedades en Enkapta.
+        </p>
+      </div>
+    </div>
+
+    <!-- BARRA DE CONTROLES MINIMALISTA -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div id="stats-date-controls" class="flex items-center gap-2 flex-wrap"></div>
+
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <button
+          type="button"
+          onclick="openShareStatsPDF()"
+          class="h-10 px-4 rounded-full border border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <i data-lucide="share-2" stroke-width="1.75" class="w-4 h-4 text-gray-500"></i>
+          <span>Compartir PDF</span>
+        </button>
+
+        <a
+          href="planes.html"
+          class="h-10 px-4 rounded-full border border-gray-200 bg-white hover:border-gray-300 text-xs sm:text-sm font-semibold text-gray-700 inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+        >
+          <span>Aumentar plan</span>
+        </a>
+
+        <a
+          href="publicar.html"
+          class="h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+        >
+          <i data-lucide="plus" stroke-width="2" class="w-4 h-4"></i>
+          <span>Publicar propiedad</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="dashboard-empty-state" class="hidden dash-card p-10 sm:p-14 text-center space-y-4">
+      <div class="w-11 h-11 rounded-full border border-gray-200 bg-white text-gray-500 flex items-center justify-center mx-auto">
+        <i data-lucide="bar-chart-2" stroke-width="1.6" class="w-5 h-5"></i>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-lg sm:text-xl font-bold text-gray-900">Aún no tienes propiedades cargadas</h2>
+        <p class="text-sm text-gray-500 max-w-md mx-auto">
+          Publica tu primera propiedad para comenzar a ver tus impresiones, clics, favoritos y contactos.
+        </p>
+      </div>
+      <div class="flex items-center justify-center pt-2">
+        <a href="publicar.html" class="h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors">
+          <i data-lucide="plus" stroke-width="2" class="w-4 h-4"></i>
+          <span>Publicar propiedad</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- DASHBOARD CONTENT -->
+    <div id="dashboard-content" class="space-y-5">
+
+      <!-- =================================================================== -->
+      <!-- FILA 1: 6 KPIs EN CUADRÍCULA LIMPIA (SIN ADORNOS NI SPARKLINES)     -->
+      <!-- =================================================================== -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        <!-- KPI 1: Impresiones -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Impresiones</span>
+            <button type="button" onclick="selectChartMetricAndScroll('impressions')" title="Ver tendencia de impresiones" class="circle-icon-btn cursor-pointer">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">
+            <span id="gen-impr">0</span>
+          </div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-impr-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="gen-impr-sub" class="text-gray-400 font-medium truncate">vs período anterior</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Tasa de clics -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Tasa de clics</span>
+            <button type="button" onclick="selectChartMetricAndScroll('views')" title="Ver tendencia de alcance" class="circle-icon-btn cursor-pointer">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">
+            <span id="gen-ctr-val">0.0%</span>
+          </div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-ctr-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="gen-views-sub" class="text-gray-400 font-medium truncate">0 visitas totales</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Favoritos -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Favoritos</span>
+            <button type="button" onclick="setRankingMetricAndScroll('favorites')" title="Ver propiedades más guardadas" class="circle-icon-btn cursor-pointer">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">
+            <span id="gen-favs">0</span>
+          </div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-favs-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="gen-favs-sub" class="text-gray-400 font-medium truncate">guardados por usuarios</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Contactos -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Contactos</span>
+            <button type="button" onclick="selectChartMetricAndScroll('contacts')" title="Ver tendencia de contactos" class="circle-icon-btn cursor-pointer">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">
+            <span id="gen-contacts">0</span>
+          </div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-contacts-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="gen-contacts-sub" class="text-gray-400 font-medium truncate">0 WhatsApp · 0 llamadas</span>
+          </div>
+        </div>
+
+        <!-- KPI 5: Compartidos -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Compartidos</span>
+            <button type="button" onclick="focusPortfolioSection()" title="Ver tabla de publicaciones" class="circle-icon-btn cursor-pointer">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">
+            <span id="gen-shares">0</span>
+          </div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-shares-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="gen-shares-sub" class="text-gray-400 font-medium truncate">enlaces compartidos</span>
+          </div>
+        </div>
+
+        <!-- KPI 6: Ofertas -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Ofertas</span>
+            <button type="button" onclick="setRankingMetricAndScroll('offersCount')" title="Ver propiedades con más ofertas" class="circle-icon-btn cursor-pointer">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">
+            <span id="gen-offers">0</span>
+          </div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-offers-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="gen-offers-sub" class="text-gray-400 font-medium truncate">ofertas y visitas</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 2: GRÁFICO LINEAL DIARIO (IMPRESIONES / ALCANCE / CONTACTOS)   -->
+      <!--         + DONUT SEGMENTADO DE TU CARTERA                            -->
+      <!-- =================================================================== -->
+      <section id="section-traffic-flow" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Izquierda (8 cols): Gráfico Lineal Diario con Tabs Interactivos -->
+        <div class="lg:col-span-8 dash-card p-5 sm:p-7 flex flex-col justify-between">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-gray-900 tracking-tight whitespace-nowrap">Evolución por días</h2>
+
+            <div class="flex items-center gap-2.5 flex-nowrap shrink-0 overflow-x-auto">
+              <!-- Pestañas píldora: Impresiones | Alcance | Contactos -->
+              <div class="inline-flex p-1 rounded-full bg-gray-100/90 border border-gray-200/70 shrink-0">
+                <button type="button" id="gen-tab-impressions" onclick="setChartMetric('impressions')" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-gray-900 shadow-2xs transition-all cursor-pointer whitespace-nowrap">Impresiones</button>
+                <button type="button" id="gen-tab-views" onclick="setChartMetric('views')" class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer whitespace-nowrap">Alcance</button>
+                <button type="button" id="gen-tab-contacts" onclick="setChartMetric('contacts')" class="px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer whitespace-nowrap">Contactos</button>
+              </div>
+
+              <select
+                id="chart-scope-select"
+                onchange="setChartScope(this.value)"
+                class="pill-select h-9 px-3.5 rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-gray-300 focus:outline-none focus:border-primary cursor-pointer shrink-0"
+              >
+                <option value="all">Todas</option>
+                <option value="active">Activas</option>
+                <option value="paused">Pausadas</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Leyenda de comparación (solo visible cuando Comparar está activo) -->
+          <div id="line-chart-legend" class="hidden items-center gap-5 flex-wrap text-xs font-medium text-gray-500 mb-3">
+            <span class="inline-flex items-center gap-2">
+              <span class="w-4 h-0.5 rounded-full bg-primary inline-block"></span>
+              <span id="legend-current-label" class="text-gray-800 font-semibold">Período actual</span>
+            </span>
+            <span class="inline-flex items-center gap-2">
+              <span class="w-4 border-t-2 border-dashed border-slate-400 inline-block"></span>
+              <span id="legend-compare-label" class="text-gray-500">Período comparado</span>
+            </span>
+          </div>
+
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="general-line-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Derecha (4 cols): Tu cartera (Donut segmentado) -->
+        <div class="lg:col-span-4 dash-card p-5 sm:p-7 flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-gray-900 tracking-tight">Tu cartera</h2>
+            <a href="publicar.html" title="Publicar nueva propiedad" class="circle-icon-btn">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-4 h-4"></i>
+            </a>
+          </div>
+
+          <div class="flex flex-col items-center gap-5 my-auto py-2 w-full">
+            <div class="relative w-40 h-40 shrink-0 mx-auto">
+              <canvas id="portfolio-donut-chart"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                <span class="text-[11px] font-medium text-gray-400">Montadas</span>
+                <span id="donut-center-total" class="text-2xl font-bold text-gray-900 tabular-nums leading-tight mt-0.5">0</span>
+              </div>
+            </div>
+
+            <div id="portfolio-donut-legend" class="w-full space-y-2.5 text-xs font-medium text-gray-600"></div>
+          </div>
+
+          <div class="pt-4 mt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="portfolio-summary-note" class="text-gray-400 font-medium truncate">0 activas · 0 pausadas</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 2B: INTERÉS REAL DE TU CARTERA (3 KPIs)                        -->
+      <!-- =================================================================== -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+        <!-- Interacción Tour 360° -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Interacción Tour 360°</span>
+            <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+              <i data-lucide="orbit" stroke-width="1.65" class="w-3.5 h-3.5 text-gray-500"></i>
+            </span>
+          </div>
+          <div id="gen-tour360-rate" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0.0%</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-tour360-delta" class="font-semibold text-emerald-700">+0.0 pts</span>
+            <span id="gen-tour360-sub" class="text-gray-400 font-medium truncate">0 aperturas totales</span>
+          </div>
+        </div>
+
+        <!-- Tiempo promedio en ficha -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Tiempo en la ficha</span>
+            <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+              <i data-lucide="clock" stroke-width="1.65" class="w-3.5 h-3.5 text-gray-500"></i>
+            </span>
+          </div>
+          <div id="gen-time-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0m 00s</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-time-delta" class="font-semibold text-emerald-700">+0.0%</span>
+            <span id="gen-time-sub" class="text-gray-400 font-medium truncate">promedio por visita</span>
+          </div>
+        </div>
+
+        <!-- Visitas recurrentes -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Visitas recurrentes</span>
+            <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+              <i data-lucide="repeat" stroke-width="1.65" class="w-3.5 h-3.5 text-gray-500"></i>
+            </span>
+          </div>
+          <div id="gen-returning-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="gen-returning-delta" class="font-semibold text-emerald-700">+0.0%</span>
+            <span id="gen-returning-sub" class="text-gray-400 font-medium truncate">0% volvieron a verlas</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 3: MEJOR DESEMPEÑO (Barras pill minimalistas)                  -->
+      <!-- =================================================================== -->
+      <section id="section-top-ranking" class="dash-card p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900 tracking-tight">Propiedades con mejor desempeño</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Comparativa rápida de las publicaciones con mayor respuesta.</p>
+          </div>
+
+          <select
+            id="ranking-sort-select"
+            onchange="setRankingMetric(this.value)"
+            class="pill-select h-9 px-4 rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-primary cursor-pointer self-start sm:self-auto"
+          >
+            <option value="impressions">Ordenar por Impresiones</option>
+            <option value="contactsTotal">Ordenar por Contactos</option>
+            <option value="favorites">Ordenar por Favoritos</option>
+            <option value="offersCount">Ordenar por Ofertas</option>
+          </select>
+        </div>
+
+        <div id="top-ranking-list" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 4 (ABAJO, ANCHO COMPLETO): TABLA COMPLETA DE PUBLICACIONES     -->
+      <!-- =================================================================== -->
+      <section id="section-portfolio-bottom" class="dash-card overflow-hidden">
+        <div class="p-5 sm:p-7 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900 tracking-tight">Detalle de todas tus propiedades</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Busca por nombre o zona, haz clic en cualquier columna para ordenar y entra al detalle de cada inmueble.</p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 self-start lg:self-auto w-full lg:w-auto">
+            <!-- Buscador rápido -->
+            <div class="relative flex-1 sm:w-56">
+              <i data-lucide="search" stroke-width="1.8" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="text"
+                id="portfolio-search-input"
+                oninput="setPortfolioSearch(this.value)"
+                placeholder="Buscar propiedad o zona..."
+                class="w-full h-9 pl-8 pr-3 rounded-full border border-gray-200 bg-white text-xs font-medium text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-primary transition-colors"
+              >
+            </div>
+
+            <!-- Pestañas de filtro en cápsula con conteos -->
+            <div class="inline-flex p-1 rounded-full bg-gray-100/90 border border-gray-200/70 flex-wrap gap-0.5 self-start sm:self-auto shrink-0">
+              <button type="button" id="filter-tab-all" onclick="setPortfolioFilter('all')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-gray-900 shadow-2xs transition-all cursor-pointer">Todas</button>
+              <button type="button" id="filter-tab-active" onclick="setPortfolioFilter('active')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer">Activas</button>
+              <button type="button" id="filter-tab-paused" onclick="setPortfolioFilter('paused')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer">Pausadas</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200/80 text-[11px] font-semibold uppercase tracking-wider text-gray-500 select-none">
+                <th class="py-3.5 px-5">Propiedad</th>
+                <th class="py-3.5 px-4">Estado</th>
+                <th class="py-3.5 px-4 text-right">
+                  <button type="button" onclick="togglePortfolioSort('impressions')" id="sort-hdr-impressions" class="inline-flex items-center gap-1 hover:text-gray-900 transition-colors cursor-pointer uppercase tracking-wider">
+                    <span>Impresiones</span><span class="sort-ind text-primary">↓</span>
+                  </button>
+                </th>
+                <th class="py-3.5 px-4 text-right">
+                  <button type="button" onclick="togglePortfolioSort('ctr')" id="sort-hdr-ctr" class="inline-flex items-center gap-1 hover:text-gray-900 transition-colors cursor-pointer uppercase tracking-wider">
+                    <span>CTR</span><span class="sort-ind text-gray-300"></span>
+                  </button>
+                </th>
+                <th class="py-3.5 px-4 text-right">
+                  <button type="button" onclick="togglePortfolioSort('favorites')" id="sort-hdr-favorites" class="inline-flex items-center gap-1 hover:text-gray-900 transition-colors cursor-pointer uppercase tracking-wider">
+                    <span>Favoritos</span><span class="sort-ind text-gray-300"></span>
+                  </button>
+                </th>
+                <th class="py-3.5 px-4 text-right">
+                  <button type="button" onclick="togglePortfolioSort('contactsTotal')" id="sort-hdr-contactsTotal" class="inline-flex items-center gap-1 hover:text-gray-900 transition-colors cursor-pointer uppercase tracking-wider">
+                    <span>Contactos</span><span class="sort-ind text-gray-300"></span>
+                  </button>
+                </th>
+                <th class="py-3.5 px-4 text-right">
+                  <button type="button" onclick="togglePortfolioSort('offersCount')" id="sort-hdr-offersCount" class="inline-flex items-center gap-1 hover:text-gray-900 transition-colors cursor-pointer uppercase tracking-wider">
+                    <span>Ofertas</span><span class="sort-ind text-gray-300"></span>
+                  </button>
+                </th>
+                <th class="py-3.5 px-5 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="portfolio-table-body" class="divide-y divide-gray-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div id="portfolio-filter-empty" class="hidden py-10 text-center text-sm text-gray-400">
+          No encontramos propiedades que coincidan con ese filtro.
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast-notification" class="fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gray-900 text-white shadow-lg text-xs font-semibold">
+      <i data-lucide="check" stroke-width="2.2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">Actualizado</span>
+    </div>
+  </div>
+
+  <!-- FOOTER GLOBAL DE ENKAPTA -->
+  <footer class="bg-white border-t border-gray-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col lg:flex-row justify-between gap-12 lg:gap-16">
+        
+        <!-- Left Section: 4 Columnas de Navegación -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-10 lg:gap-12 flex-1">
+          
+          <!-- 1. EXPLORAR -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Explorar</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="propiedades.html?categoria=Venta" class="hover:text-primary transition-colors">Comprar</a></li>
+              <li><a href="propiedades.html?categoria=Alquiler" class="hover:text-primary transition-colors">Alquilar</a></li>
+              <li><a href="propiedades.html" class="hover:text-primary transition-colors">Propiedades por estado</a></li>
+              <li><a href="planes.html" class="hover:text-primary transition-colors">Directorio de profesionales</a></li>
+            </ul>
+          </div>
+
+          <!-- 2. RECURSOS -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Recursos</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="aspectos-legales.html" class="hover:text-primary transition-colors">Aspectos legales</a></li>
+              <li><a href="glosario.html" class="hover:text-primary transition-colors">Glosario inmobiliario</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Noticias</a></li>
+            </ul>
+          </div>
+
+          <!-- 3. EMPRESA -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Empresa</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="quienes-somos.html" class="hover:text-primary transition-colors">Sobre nosotros</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Trabaja con nosotros</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Prensa</a></li>
+              <li><a href="planes.html" class="hover:text-primary transition-colors">Precios y Planes</a></li>
+              <li><a href="publicar.html" class="hover:text-primary transition-colors">Publica tu propiedad</a></li>
+              <li><a href="contacto.html" class="hover:text-primary transition-colors">Contacto</a></li>
+            </ul>
+          </div>
+
+          <!-- 4. LEGAL -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Legal</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="#" class="hover:text-primary transition-colors">Términos y condiciones</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Política de privacidad</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Eliminar cuenta</a></li>
+              <li><a href="planes.html#faq-section" class="hover:text-primary transition-colors">Preguntas frecuentes</a></li>
+              <li><a href="https://wa.me/584248407372" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Centro de ayuda</a></li>
+            </ul>
+          </div>
+
+        </div>
+
+        <!-- Right Section: Marca, Slogan, Tarjetas Móviles y Redes -->
+        <div class="lg:w-96 flex flex-col items-start lg:items-end text-left lg:text-right shrink-0">
+          
+          <a href="index.html" class="inline-flex items-center mb-4 group">
+            <span class="text-3xl sm:text-4xl font-black text-primary tracking-tight group-hover:brightness-110 transition-all">Enkapta</span>
+          </a>
+
+          <p class="text-base sm:text-lg font-semibold text-gray-800 lg:text-right max-w-sm mb-6 leading-snug">
+            La plataforma inmobiliaria moderna. Conectamos compradores, inquilinos y agentes.
+          </p>
+
+          <div class="mb-6 w-full flex flex-col items-start lg:items-end">
+            <span class="text-xs font-black uppercase tracking-wider text-gray-400 mb-3 block">En tu móvil o tablet</span>
+            <div class="flex items-center gap-3 flex-wrap justify-start lg:justify-end">
+              
+              <a href="#" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black hover:bg-gray-900 text-white transition-all shadow-xs hover:shadow-md border border-black group">
+                <svg class="w-5 h-5 fill-current shrink-0 group-hover:scale-105 transition-transform" viewBox="0 0 24 24">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 1.01-2.87-.96.04-2.15.65-2.84 1.45-.6.7-.99 1.77-.96 2.83 1.08.08 2.18-.56 2.79-1.41z"/>
+                </svg>
+                <div class="text-left leading-tight">
+                  <div class="text-[10px] text-gray-300 font-normal">Descárgalo en el</div>
+                  <div class="text-xs font-bold text-white tracking-wide">App Store</div>
+                </div>
+              </a>
+
+              <a href="#" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black hover:bg-gray-900 text-white transition-all shadow-xs hover:shadow-md border border-black group">
+                <svg class="w-5 h-5 shrink-0 group-hover:scale-105 transition-transform" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186A2.296 2.296 0 0 1 3 20.655V3.345c0-.6.23-1.157.61-1.531z"/>
+                  <path fill="#FBBC04" d="M17.186 8.607L13.793 12l3.393 3.393 3.83-2.189a1.642 1.642 0 0 0 0-2.812l-3.83-2.189z"/>
+                  <path fill="#EA4335" d="M3.61 1.814l10.183 10.186 3.393-3.393L5.474.965A2.327 2.327 0 0 0 3.61 1.814z"/>
+                  <path fill="#34A853" d="M3.61 22.186A2.327 2.327 0 0 0 5.474 23.035l11.712-7.642-3.393-3.393L3.61 22.186z"/>
+                </svg>
+                <div class="text-left leading-tight">
+                  <div class="text-[9px] uppercase tracking-wider text-gray-300 font-medium">DESCARGAR EN</div>
+                  <div class="text-xs font-bold text-white tracking-wide">Google Play</div>
+                </div>
+              </a>
+
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 justify-start lg:justify-end mb-4">
+            <a href="https://www.instagram.com/enkapta" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="Instagram">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+              </svg>
+            </a>
+
+            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="Facebook">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+            </a>
+
+            <a href="https://www.tiktok.com/@enkapta" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="TikTok">
+              <svg class="w-4.5 h-4.5 fill-current" viewBox="0 0 24 24">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="text-xs text-gray-400 font-medium lg:text-right">
+            © 2026 Enkapta, C.A. Todos los derechos reservados.
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const { applyDelta: applyDeltaText, showToast, alignSeriesValues, bindMobileMenu } = EnkaptaWebStats;
+
+    let currentRange = EnkaptaStats.getPresetRange(30);
+    let compareEnabled = false;
+    let compareRange = EnkaptaStats.getPreviousRange(currentRange.start, currentRange.end);
+    let currentChartMetric = 'impressions';
+    let currentChartScope = 'all';
+    let currentRankingMetric = 'impressions';
+    let currentPortfolioFilter = 'all';
+    let currentPortfolioSearch = '';
+    let currentPortfolioSortKey = 'impressions';
+    let currentPortfolioSortDir = 'desc';
+    let lineChart = null;
+    let donutChart = null;
+
+    function setPortfolioSearch(q) {
+      currentPortfolioSearch = String(q || '').trim().toLowerCase();
+      renderDashboard();
+    }
+
+    function togglePortfolioSort(key) {
+      if (currentPortfolioSortKey === key) {
+        currentPortfolioSortDir = currentPortfolioSortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        currentPortfolioSortKey = key;
+        currentPortfolioSortDir = 'desc';
+      }
+      updateSortHeaderUI();
+      renderDashboard();
+    }
+
+    function updateSortHeaderUI() {
+      ['impressions', 'ctr', 'favorites', 'contactsTotal', 'offersCount'].forEach(k => {
+        const btn = document.getElementById(`sort-hdr-${k}`);
+        if (!btn) return;
+        const ind = btn.querySelector('.sort-ind');
+        if (k === currentPortfolioSortKey) {
+          btn.classList.add('text-gray-900');
+          if (ind) {
+            ind.className = 'sort-ind text-primary';
+            ind.textContent = currentPortfolioSortDir === 'desc' ? '↓' : '↑';
+          }
+        } else {
+          btn.classList.remove('text-gray-900');
+          if (ind) {
+            ind.className = 'sort-ind text-gray-300';
+            ind.textContent = '';
+          }
+        }
+      });
+    }
+
+    function formatMiniDelta(cur, prev) {
+      const d = EnkaptaStats.calcPercentDelta(cur, prev);
+      if (d === 0) return '<div class="text-[10px] font-medium text-gray-400">0.0%</div>';
+      const cls = d > 0 ? 'text-emerald-700' : 'text-rose-600';
+      return `<div class="text-[10px] font-semibold ${cls}">${d > 0 ? '+' : '-'}${Math.abs(d).toFixed(1)}%</div>`;
+    }
+
+    function setChartMetric(metric) {
+      currentChartMetric = metric;
+      ['impressions', 'views', 'contacts'].forEach(m => {
+        const btn = document.getElementById(`gen-tab-${m}`);
+        if (!btn) return;
+        btn.className = (m === metric)
+          ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-white text-gray-900 shadow-2xs transition-all cursor-pointer whitespace-nowrap'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer whitespace-nowrap';
+      });
+      renderDashboard();
+    }
+
+    function selectChartMetricAndScroll(metric) {
+      setChartMetric(metric);
+      document.getElementById('section-traffic-flow')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function setChartScope(scope) {
+      currentChartScope = scope;
+      renderDashboard();
+    }
+
+    function setRankingMetric(metric) {
+      currentRankingMetric = metric;
+      renderDashboard();
+    }
+
+    function setRankingMetricAndScroll(metric) {
+      currentRankingMetric = metric;
+      const sel = document.getElementById('ranking-sort-select');
+      if (sel) sel.value = metric;
+      renderDashboard();
+      document.getElementById('section-top-ranking')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function focusPortfolioSection() {
+      document.getElementById('section-portfolio-bottom')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function setPortfolioFilter(filter) {
+      currentPortfolioFilter = filter;
+      ['all', 'active', 'paused'].forEach(f => {
+        const btn = document.getElementById(`filter-tab-${f}`);
+        if (!btn) return;
+        btn.className = (f === filter)
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-gray-900 shadow-2xs transition-all cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer';
+      });
+      renderDashboard();
+    }
+
+    function quickTogglePause(propId) {
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === propId);
+      if (!prop) return;
+      const next = prop.status === 'paused' ? 'active' : 'paused';
+      EnkaptaStats.updatePropertyStatus(propId, { status: next });
+      renderDashboard();
+      showToast(next === 'paused' ? 'Propiedad pausada' : 'Propiedad reactivada');
+    }
+
+    function openShareStatsPDF() {
+      const props = EnkaptaStats.getUserProperties();
+      if (!props.length) {
+        showToast('Publica una propiedad para generar el reporte PDF');
+        return;
+      }
+      const user = EnkaptaStats.getUserData();
+      const agg = EnkaptaStats.getAggregateStats(props, currentRange);
+      const baselineRange = (compareEnabled && compareRange)
+        ? compareRange
+        : EnkaptaStats.getPreviousRange(currentRange.start, currentRange.end);
+      const prevAgg = EnkaptaStats.getAggregateStats(props, baselineRange);
+
+      EnkaptaStatsPDF.openShareModal('general', {
+        user,
+        agg,
+        prevAgg,
+        currentRange,
+        compareEnabled,
+        compareRange,
+        chartCanvasId: 'general-line-chart'
+      }, showToast);
+    }
+
+    // Gráfico lineal diario interactivo (Impresiones / Alcance / Contactos) + curva de comparación opcional
+    function renderLineChart(series, compareSeries) {
+      const ctx = document.getElementById('general-line-chart');
+      if (!ctx || typeof Chart === 'undefined') return;
+
+      const legendEl = document.getElementById('line-chart-legend');
+      const curLabelEl = document.getElementById('legend-current-label');
+      const compLabelEl = document.getElementById('legend-compare-label');
+
+      const currentLabelText = EnkaptaStats.formatRangeLabel(currentRange.start, currentRange.end);
+      const compareLabelText = compareEnabled && compareRange
+        ? EnkaptaStats.formatRangeLabel(compareRange.start, compareRange.end)
+        : '';
+
+      if (legendEl) {
+        if (compareEnabled && compareSeries && compareSeries.length) {
+          legendEl.classList.remove('hidden');
+          legendEl.classList.add('flex');
+          if (curLabelEl) curLabelEl.textContent = currentLabelText;
+          if (compLabelEl) compLabelEl.textContent = `vs ${compareLabelText}`;
+        } else {
+          legendEl.classList.add('hidden');
+          legendEl.classList.remove('flex');
+        }
+      }
+
+      const metricLabels = {
+        impressions: 'Impresiones',
+        views: 'Alcance (vistas)',
+        contacts: 'Contactos'
+      };
+
+      const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 270);
+      gradient.addColorStop(0, 'rgba(255, 121, 0, 0.20)');
+      gradient.addColorStop(1, 'rgba(255, 121, 0, 0.0)');
+
+      if (lineChart) lineChart.destroy();
+
+      const datasets = [{
+        label: compareEnabled ? `${metricLabels[currentChartMetric]} (${currentLabelText})` : metricLabels[currentChartMetric],
+        data: series.map(p => p[currentChartMetric]),
+        borderColor: '#FF7900',
+        backgroundColor: gradient,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.38,
+        pointRadius: 3.5,
+        pointHoverRadius: 6,
+        pointBackgroundColor: '#FFFFFF',
+        pointBorderColor: '#FF7900',
+        pointBorderWidth: 2.2
+      }];
+
+      if (compareEnabled && compareSeries && compareSeries.length) {
+        datasets.push({
+          label: `Comparación (${compareLabelText})`,
+          data: alignSeriesValues(series.length, compareSeries, currentChartMetric),
+          borderColor: '#94A3B8',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [5, 5],
+          fill: false,
+          tension: 0.38,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+          pointBackgroundColor: '#FFFFFF',
+          pointBorderColor: '#64748B',
+          pointBorderWidth: 1.8
+        });
+      }
+
+      lineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: series.map(p => p.label),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#FFFFFF',
+              titleColor: '#111827',
+              bodyColor: '#4B5563',
+              borderColor: '#E5E7EB',
+              borderWidth: 1,
+              titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: 'bold' },
+              bodyFont: { family: 'Plus Jakarta Sans', size: 12, weight: '600' },
+              padding: 12,
+              cornerRadius: 14,
+              displayColors: compareEnabled
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: '#9CA3AF', font: { family: 'Plus Jakarta Sans', size: 11, weight: '500' }, maxTicksLimit: 8 }
+            },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: '#F3F4F6', borderDash: [4, 4] },
+              ticks: { color: '#9CA3AF', font: { family: 'Plus Jakarta Sans', size: 11, weight: '500' }, maxTicksLimit: 5 }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPortfolioDonut(portfolio) {
+      const ctx = document.getElementById('portfolio-donut-chart');
+      const legendEl = document.getElementById('portfolio-donut-legend');
+      document.getElementById('donut-center-total').textContent = portfolio.total;
+      document.getElementById('portfolio-summary-note').textContent = `${portfolio.venta} en venta · ${portfolio.alquiler} en alquiler`;
+
+      const segments = [
+        { label: 'Activas en plan', value: portfolio.active, color: '#FF7900' },
+        { label: 'Pausadas', value: portfolio.paused, color: '#D1D5DB' }
+      ];
+
+      if (legendEl) {
+        legendEl.innerHTML = segments.map(seg => `
+          <div class="flex items-center justify-between gap-4">
+            <span class="inline-flex items-center gap-2 text-gray-600">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${seg.color}"></span>
+              <span>${seg.label}</span>
+            </span>
+            <span class="font-bold text-gray-900 tabular-nums">${seg.value}</span>
+          </div>
+        `).join('');
+      }
+
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (donutChart) donutChart.destroy();
+
+      const nonZero = segments.filter(s => s.value > 0);
+      donutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: nonZero.map(s => s.label),
+          datasets: [{
+            data: nonZero.map(s => s.value),
+            backgroundColor: nonZero.map(s => s.color),
+            borderWidth: 3,
+            borderColor: '#FFFFFF',
+            borderRadius: 8,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '76%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#FFFFFF',
+              titleColor: '#111827',
+              bodyColor: '#4B5563',
+              borderColor: '#E5E7EB',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 12,
+              displayColors: true
+            }
+          }
+        }
+      });
+    }
+
+    function renderDashboard() {
+      const user = EnkaptaStats.getUserData();
+      const greetingEl = document.getElementById('dash-greeting');
+      if (greetingEl && user && user.name) {
+        greetingEl.textContent = `Hola, ${user.name}`;
+      }
+
+      const props = EnkaptaStats.getUserProperties();
+      const emptyEl = document.getElementById('dashboard-empty-state');
+      const contentEl = document.getElementById('dashboard-content');
+
+      if (!props.length) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+
+      const agg = EnkaptaStats.getAggregateStats(props, currentRange);
+      const baselineRange = (compareEnabled && compareRange)
+        ? compareRange
+        : EnkaptaStats.getPreviousRange(currentRange.start, currentRange.end);
+      const prevAgg = EnkaptaStats.getAggregateStats(props, baselineRange);
+
+      // 1. KPIs + deltas reales calculados vs período comparado/anterior
+      document.getElementById('gen-impr').textContent = EnkaptaStats.formatNumber(agg.totals.impressions);
+      applyDeltaText(
+        document.getElementById('gen-impr-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.impressions, prevAgg.totals.impressions)
+      );
+      document.getElementById('gen-impr-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.impressions)}`
+        : 'vs período anterior';
+
+      document.getElementById('gen-ctr-val').textContent = `${agg.totals.ctr.toFixed(1)}%`;
+      applyDeltaText(
+        document.getElementById('gen-ctr-delta'),
+        Number((agg.totals.ctr - prevAgg.totals.ctr).toFixed(1)),
+        ' pts'
+      );
+      document.getElementById('gen-views-sub').textContent = compareEnabled
+        ? `vs ${prevAgg.totals.ctr.toFixed(1)}% (${EnkaptaStats.formatNumber(agg.totals.views)} visitas)`
+        : `${EnkaptaStats.formatNumber(agg.totals.views)} visitas totales`;
+
+      document.getElementById('gen-favs').textContent = EnkaptaStats.formatNumber(agg.totals.favorites);
+      applyDeltaText(
+        document.getElementById('gen-favs-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.favorites, prevAgg.totals.favorites)
+      );
+      document.getElementById('gen-favs-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.favorites)}`
+        : 'guardados por usuarios';
+
+      document.getElementById('gen-contacts').textContent = EnkaptaStats.formatNumber(agg.totals.contactsTotal);
+      applyDeltaText(
+        document.getElementById('gen-contacts-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.contactsTotal, prevAgg.totals.contactsTotal)
+      );
+      document.getElementById('gen-contacts-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.contactsTotal)} (${agg.totals.contactsWhatsapp} WA · ${agg.totals.contactsCall} ll.)`
+        : `${agg.totals.contactsWhatsapp} WhatsApp · ${agg.totals.contactsCall} llamadas`;
+
+      document.getElementById('gen-shares').textContent = EnkaptaStats.formatNumber(agg.totals.shares);
+      applyDeltaText(
+        document.getElementById('gen-shares-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.shares, prevAgg.totals.shares)
+      );
+      document.getElementById('gen-shares-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.shares)}`
+        : 'enlaces compartidos';
+
+      document.getElementById('gen-offers').textContent = EnkaptaStats.formatNumber(agg.totals.offersCount);
+      applyDeltaText(
+        document.getElementById('gen-offers-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.offersCount, prevAgg.totals.offersCount)
+      );
+      document.getElementById('gen-offers-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.offersCount)}`
+        : 'ofertas y visitas';
+
+      // Interés real de cartera (Tour 360°, Tiempo en ficha, Visitas recurrentes)
+      document.getElementById('gen-tour360-rate').textContent = `${agg.totals.tour360Rate.toFixed(1)}%`;
+      applyDeltaText(
+        document.getElementById('gen-tour360-delta'),
+        Number((agg.totals.tour360Rate - prevAgg.totals.tour360Rate).toFixed(1)),
+        ' pts'
+      );
+      document.getElementById('gen-tour360-sub').textContent = compareEnabled
+        ? `vs ${prevAgg.totals.tour360Rate.toFixed(1)}% (${EnkaptaStats.formatNumber(agg.totals.tour360Views)} aperturas)`
+        : `${EnkaptaStats.formatNumber(agg.totals.tour360Views)} aperturas totales`;
+
+      document.getElementById('gen-time-val').textContent = agg.totals.avgTimeOnPageFormatted;
+      applyDeltaText(
+        document.getElementById('gen-time-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.avgTimeOnPageSec, prevAgg.totals.avgTimeOnPageSec)
+      );
+      document.getElementById('gen-time-sub').textContent = compareEnabled
+        ? `vs ${prevAgg.totals.avgTimeOnPageFormatted}`
+        : 'promedio por visita';
+
+      document.getElementById('gen-returning-val').textContent = EnkaptaStats.formatNumber(agg.totals.returningVisitors);
+      applyDeltaText(
+        document.getElementById('gen-returning-delta'),
+        EnkaptaStats.calcPercentDelta(agg.totals.returningVisitors, prevAgg.totals.returningVisitors)
+      );
+      document.getElementById('gen-returning-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevAgg.totals.returningVisitors)} (${agg.totals.returningRate}%)`
+        : `${agg.totals.returningRate}% volvieron a verlas`;
+
+      // 2. Gráfico lineal según alcance + comparación si está activa
+      let scopedProps = props;
+      if (currentChartScope === 'active') {
+        scopedProps = props.filter(p => p.status !== 'paused');
+      } else if (currentChartScope === 'paused') {
+        scopedProps = props.filter(p => p.status === 'paused');
+      }
+      const targetScope = scopedProps.length ? scopedProps : props;
+      const chartAgg = EnkaptaStats.getAggregateStats(targetScope, currentRange);
+      const compareChartAgg = (compareEnabled && compareRange)
+        ? EnkaptaStats.getAggregateStats(targetScope, compareRange)
+        : null;
+      renderLineChart(chartAgg.dailySeries, compareChartAgg ? compareChartAgg.dailySeries : null);
+
+      // 3. Donut de cartera
+      renderPortfolioDonut(agg.portfolio);
+
+      // 4. Mejor desempeño (Barras pill)
+      const ranked = [...agg.perProperty].sort((a, b) => (b[currentRankingMetric] || 0) - (a[currentRankingMetric] || 0));
+      const totalForMetric = Math.max(1, ranked.reduce((sum, x) => sum + (x[currentRankingMetric] || 0), 0));
+      const rankingEl = document.getElementById('top-ranking-list');
+
+      rankingEl.innerHTML = ranked.slice(0, 4).map(item => {
+        const p = item.property;
+        const val = item[currentRankingMetric] || 0;
+        const pct = Math.max(12, Math.round((val / totalForMetric) * 100));
+        return `
+          <a href="estadisticas-propiedad.html?id=${encodeURIComponent(p.id)}" class="block group space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+              <span class="font-semibold text-gray-800 group-hover:text-primary truncate transition-colors">${p.title}</span>
+              <span class="font-bold text-primary tabular-nums shrink-0">${EnkaptaStats.formatNumber(val)}</span>
+            </div>
+            <div class="w-full h-6 rounded-full bg-primary-light overflow-hidden p-0.5">
+              <div class="h-full rounded-full bg-primary group-hover:bg-primary-hover transition-all duration-500 flex items-center justify-center px-2.5 text-[11px] font-bold text-white tabular-nums" style="width: ${pct}%; min-width: 44px;">
+                ${pct}%
+              </div>
+            </div>
+          </a>
+        `;
+      }).join('');
+
+      // 5. Conteos en filtros de tabla
+      document.getElementById('filter-tab-all').textContent = `Todas (${agg.portfolio.total})`;
+      document.getElementById('filter-tab-active').textContent = `Activas (${agg.portfolio.active})`;
+      document.getElementById('filter-tab-paused').textContent = `Pausadas (${agg.portfolio.paused})`;
+
+      // 6. Tabla completa de publicaciones abajo (filtro + búsqueda + ordenamiento + deltas por fila)
+      const prevMap = {};
+      prevAgg.perProperty.forEach(item => { prevMap[item.property.id] = item; });
+
+      const filtered = agg.perProperty
+        .filter(item => {
+          const p = item.property;
+          if (currentPortfolioFilter === 'active' && p.status === 'paused') return false;
+          if (currentPortfolioFilter === 'paused' && p.status !== 'paused') return false;
+          if (currentPortfolioSearch) {
+            const hay = `${p.title || ''} ${p.sector || ''} ${p.municipality || ''} ${p.city || ''} ${p.state || ''}`.toLowerCase();
+            if (!hay.includes(currentPortfolioSearch)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const av = Number(a[currentPortfolioSortKey]) || 0;
+          const bv = Number(b[currentPortfolioSortKey]) || 0;
+          return currentPortfolioSortDir === 'desc' ? (bv - av) : (av - bv);
+        });
+
+      const tbody = document.getElementById('portfolio-table-body');
+      const filterEmpty = document.getElementById('portfolio-filter-empty');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        filterEmpty.classList.remove('hidden');
+      } else {
+        filterEmpty.classList.add('hidden');
+        tbody.innerHTML = filtered.map(item => {
+          const p = item.property;
+          const prevItem = prevMap[p.id];
+          const st = EnkaptaStats.getStatusMeta(p);
+          const loc = [p.sector, p.state].filter(Boolean).join(', ') || 'Venezuela';
+          const isPaused = p.status === 'paused';
+
+          return `
+            <tr class="hover:bg-gray-50/70 transition-colors">
+              <td class="py-3.5 px-5">
+                <div class="flex items-center gap-3 min-w-[220px]">
+                  <img src="${p.cover || 'assets/properties/fav-apto.jpg'}" alt="${p.title}" class="w-11 h-11 rounded-xl object-cover border border-gray-100 shrink-0">
+                  <div class="min-w-0">
+                    <a href="estadisticas-propiedad.html?id=${encodeURIComponent(p.id)}" class="text-sm font-semibold text-gray-900 hover:text-primary line-clamp-1 transition-colors">
+                      ${p.title}
+                    </a>
+                    <div class="text-xs text-gray-400 font-medium truncate">
+                      ${EnkaptaStats.formatCurrency(p.price)} · ${loc}
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span class="inline-flex items-center gap-2 text-xs ${st.textClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${st.dotClass}"></span>
+                  ${st.label}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-4 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                <div>${EnkaptaStats.formatNumber(item.impressions)}</div>
+                ${compareEnabled && prevItem ? formatMiniDelta(item.impressions, prevItem.impressions) : ''}
+              </td>
+              <td class="py-3.5 px-4 text-right font-medium text-gray-600 tabular-nums whitespace-nowrap">${item.ctr}%</td>
+              <td class="py-3.5 px-4 text-right font-medium text-gray-600 tabular-nums whitespace-nowrap">${EnkaptaStats.formatNumber(item.favorites)}</td>
+              <td class="py-3.5 px-4 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                <div>${EnkaptaStats.formatNumber(item.contactsTotal)}</div>
+                ${compareEnabled && prevItem ? formatMiniDelta(item.contactsTotal, prevItem.contactsTotal) : ''}
+              </td>
+              <td class="py-3.5 px-4 text-right font-medium text-gray-600 tabular-nums whitespace-nowrap">${EnkaptaStats.formatNumber(item.offersCount)}</td>
+
+              <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="quickTogglePause('${p.id}')"
+                    title="${isPaused ? 'Reactivar propiedad' : 'Pausar propiedad'}"
+                    class="w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-gray-900 hover:border-gray-300 inline-flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <i data-lucide="${isPaused ? 'play' : 'pause'}" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <a
+                    href="estadisticas-propiedad.html?id=${encodeURIComponent(p.id)}"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-gray-900 bg-white hover:bg-gray-900 text-gray-800 hover:text-white text-xs font-semibold transition-colors"
+                  >
+                    <span>Ver estadísticas</span>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    bindMobileMenu();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      EnkaptaStats.ensureTestSession();
+      renderHeaderAuth();
+      const picker = EnkaptaDatePicker.mount(document.getElementById('stats-date-controls'), {
+        initialRange: currentRange,
+        initialPreset: '30d',
+        onChange: ({ range, compareEnabled: isComp, compareRange: compRange }) => {
+          currentRange = range;
+          compareEnabled = isComp;
+          compareRange = compRange || EnkaptaStats.getPreviousRange(range.start, range.end);
+          renderDashboard();
+        }
+      });
+      if (picker) {
+        const st = picker.getState();
+        currentRange = st.range;
+        compareEnabled = st.compareEnabled;
+        compareRange = st.compareRange || EnkaptaStats.getPreviousRange(st.range.start, st.range.end);
+      }
+      updateSortHeaderUI();
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>

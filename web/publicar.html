@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publicar propiedad — Enkapta</title>
+  <meta name="description" content="Completa los datos, precios, ubicación y características para publicar tu propiedad en Enkapta.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet CSS & JS (Interactive Map of Venezuela) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#FF7900',
+              hover: '#E66D00',
+              glow: '#FF9433',
+              light: '#FFF4EB',
+              dark: '#CC6100'
+            },
+            surface: {
+              50: '#F9FAFB',
+              100: '#F3F4F6',
+              200: '#E5E7EB',
+              800: '#1F2937',
+              900: '#111827'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            'glow': '0 0 25px -5px rgba(255, 121, 0, 0.4)',
+            'card-hover': '0 20px 30px -10px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Leaflet z-index fix below sticky header */
+    .leaflet-pane { z-index: 10 !important; }
+    .leaflet-top, .leaflet-bottom { z-index: 11 !important; }
+
+    /* Custom red map pin */
+    .custom-map-pin {
+      background: transparent;
+      border: none;
+    }
+
+    /* Custom select chevron */
+    select.enkapta-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 15px 15px;
+      padding-right: 2.25rem;
+    }
+
+    /* Amenity checkbox active card style */
+    .amenity-card:has(input:checked) {
+      border-color: #FF7900;
+      background-color: #FFF7ED;
+      color: #9A3412;
+    }
+  </style>
+
+  <!-- Auth Logic -->
+  <script src="assets/auth.js"></script>
+</head>
+<body class="bg-[#FAFAFA] text-gray-900 min-h-screen flex flex-col">
+
+  <!-- TOP BAR / HEADER -->
+  <header class="bg-white sticky top-0 z-40 border-b border-gray-100 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+
+        <!-- LEFT: Logo + Nav Items -->
+        <div class="flex items-center space-x-7 lg:space-x-9">
+          <a href="index.html" class="flex items-center gap-2 group shrink-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 shadow-2xs shrink-0 overflow-hidden">
+              <img src="assets/enkapta-logo1.png" alt="Enkapta Logo" class="w-8 h-8 object-contain rounded-lg"/>
+            </div>
+            <span class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-primary to-primary-glow bg-clip-text text-transparent">
+              Enkapta
+            </span>
+          </a>
+
+          <nav class="hidden md:flex items-center space-x-6 lg:space-x-7">
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="index.html">Inicio</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="propiedades.html">Propiedades</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="planes.html">Planes</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="quienes-somos.html">Quiénes somos</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="contacto.html">Contacto</a>
+          </nav>
+        </div>
+
+        <!-- RIGHT: Auth / Profile Button -->
+        <div class="hidden md:flex items-center space-x-3">
+          <div id="header-auth-container"></div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <div class="flex items-center md:hidden">
+          <button id="mobile-menu-btn" type="button" class="p-1.5 rounded-lg text-gray-800 hover:text-gray-900 hover:bg-gray-100 focus:outline-none">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile Nav Flyout -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-gray-100 bg-white/95 backdrop-blur-md px-4 pt-3 pb-6 space-y-2 mt-2 rounded-2xl mx-4 shadow-lg">
+      <div id="mobile-auth-container"></div>
+      <a href="index.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Inicio</a>
+      <a href="propiedades.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Propiedades</a>
+      <a href="planes.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Planes</a>
+      <a href="quienes-somos.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Quiénes somos</a>
+      <a href="contacto.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Contacto</a>
+    </div>
+  </header>
+
+  <!-- MAIN PUBLISH FORM CONTAINER -->
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full">
+
+    <!-- Page Title Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-[28px] font-extrabold text-gray-900 tracking-tight leading-tight">
+          Publicar propiedad
+        </h1>
+        <p class="text-xs sm:text-sm text-gray-500 mt-1">
+          Completa los datos, precios, ubicación y características de tu propiedad.
+        </p>
+      </div>
+
+      <!-- Plan activo & enlace rápido a Mi cuenta -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span id="active-plan-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 border border-gray-200 text-xs font-semibold text-gray-700">
+          <span id="active-plan-pill-text">Cuenta verificada</span>
+        </span>
+        <a href="mi-cuenta.html" class="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Mi cuenta</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Banner de confirmación si acaba de elegir un plan -->
+    <div id="plan-activated-banner" class="hidden mb-5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+        <span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+        </span>
+        <span id="plan-activated-text">¡Plan activado! Ya puedes publicar tu propiedad.</span>
+      </div>
+      <button type="button" onclick="document.getElementById('plan-activated-banner').classList.add('hidden')" class="text-emerald-700 hover:text-emerald-950 p-1 rounded-md cursor-pointer" aria-label="Cerrar aviso">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <form id="publish-property-form" onsubmit="handlePublishSubmit(event)" class="space-y-5">
+
+      <!-- =================================================================== -->
+      <!-- TARJETA 1: BÁSICOS                                                  -->
+      <!-- =================================================================== -->
+      <section class="bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 sm:p-7 space-y-5">
+        <div>
+          <h2 class="text-base font-bold text-gray-900">Básicos</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Portada, galería, nombre, descripción, categoría y tipo.</p>
+        </div>
+
+        <!-- Portada + Galería (0/20) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+
+          <!-- Foto de portada -->
+          <div class="md:col-span-6">
+            <label class="block text-xs font-bold text-gray-800 mb-2">Foto de portada</label>
+            <input type="file" id="input-cover-photo" accept="image/*" class="hidden" onchange="handleCoverSelect(this)">
+            <div
+              id="cover-dropzone"
+              onclick="document.getElementById('input-cover-photo').click()"
+              class="relative w-full h-44 sm:h-48 rounded-xl border border-gray-200 hover:border-primary/60 bg-white hover:bg-orange-50/20 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all overflow-hidden group"
+            >
+              <img id="cover-preview-img" src="" alt="Portada" class="hidden absolute inset-0 w-full h-full object-cover">
+              <div id="cover-placeholder" class="flex flex-col items-center justify-center text-gray-500 group-hover:text-primary transition-colors px-4 text-center">
+                <i data-lucide="camera" class="w-5 h-5 mb-1.5 text-gray-500 group-hover:text-primary transition-colors"></i>
+                <span class="text-xs font-medium text-gray-500 group-hover:text-primary">Subir foto de portada</span>
+              </div>
+              <!-- Overlay al pasar el mouse cuando hay imagen -->
+              <div id="cover-hover-overlay" class="hidden absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <span class="px-3 py-1.5 rounded-lg bg-white text-gray-900 text-xs font-bold shadow-sm">Cambiar portada</span>
+                <button type="button" onclick="event.stopPropagation(); removeCoverPhoto()" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm cursor-pointer">Quitar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Galería (0/20) -->
+          <div class="md:col-span-6">
+            <label class="block text-xs font-bold text-gray-800 mb-2">
+              Galería <span class="font-medium text-gray-500">(<span id="gallery-count">0</span>/20)</span>
+            </label>
+            <input type="file" id="input-gallery-photos" accept="image/*" multiple class="hidden" onchange="handleGallerySelect(this)">
+            <div id="gallery-grid" class="flex flex-wrap gap-2.5 items-start">
+              <!-- Botón "+" cuadrado igual al diseño -->
+              <button
+                type="button"
+                id="btn-add-gallery"
+                onclick="document.getElementById('input-gallery-photos').click()"
+                title="Agregar fotos a la galería"
+                class="w-24 h-20 rounded-xl border border-gray-200 hover:border-primary/60 bg-white hover:bg-orange-50/20 flex items-center justify-center text-gray-500 hover:text-primary transition-all cursor-pointer shrink-0"
+              >
+                <i data-lucide="plus" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Nombre de la propiedad * -->
+        <div>
+          <label for="prop-title" class="block text-xs font-bold text-gray-800 mb-1.5">
+            Nombre de la propiedad <span class="text-gray-800">*</span>
+          </label>
+          <input
+            type="text"
+            id="prop-title"
+            required
+            placeholder="Ej: Apartamento moderno en Las Mercedes con vista al Ávila"
+            class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+          />
+        </div>
+
+        <!-- Descripción * (máximo 1000 caracteres) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="prop-description" class="block text-xs font-bold text-gray-800">
+              Descripción <span class="text-gray-800">*</span> <span class="font-semibold text-gray-600">(máximo 1000 caracteres)</span>
+            </label>
+            <span id="desc-char-count" class="text-[11px] font-medium text-gray-400">0 / 1000</span>
+          </div>
+          <textarea
+            id="prop-description"
+            rows="3"
+            maxlength="1000"
+            required
+            oninput="updateCharCount(this)"
+            placeholder="Describe distribución, acabados, entorno y ventajas principales del inmueble..."
+            class="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Categoría * & Tipo de propiedad * -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+          <div>
+            <label for="prop-category" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Categoría <span class="text-gray-800">*</span>
+            </label>
+            <select
+              id="prop-category"
+              required
+              class="enkapta-select w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+            >
+              <option value="" disabled selected>Categoría</option>
+              <option value="Venta">Venta</option>
+              <option value="Alquiler">Alquiler</option>
+              <option value="Alquiler temporal">Alquiler temporal</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="prop-type" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Tipo de propiedad <span class="text-gray-800">*</span>
+            </label>
+            <select
+              id="prop-type"
+              required
+              class="enkapta-select w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+            >
+              <option value="" disabled selected>Tipo de propiedad</option>
+              <option value="Apartamento">Apartamento</option>
+              <option value="Casa">Casa</option>
+              <option value="Quinta">Quinta</option>
+              <option value="Townhouse">Townhouse</option>
+              <option value="Penthouse">Penthouse</option>
+              <option value="Oficina">Oficina</option>
+              <option value="Local comercial">Local comercial</option>
+              <option value="Galpón">Galpón</option>
+              <option value="Terreno">Terreno</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TARJETA 2: PRECIO                                                   -->
+      <!-- =================================================================== -->
+      <section class="bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 sm:p-7 space-y-4">
+        <h2 class="text-base font-bold text-gray-900">Precio</h2>
+
+        <div class="max-w-xs">
+          <label for="prop-price" class="block text-xs font-bold text-gray-800 mb-1.5">
+            Precio base USD <span class="text-gray-800">*</span>
+          </label>
+          <input
+            type="number"
+            id="prop-price"
+            min="1"
+            step="any"
+            required
+            placeholder="Ej: 65000"
+            class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+          />
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TARJETA 3: UBICACIÓN Y DETALLES                                     -->
+      <!-- =================================================================== -->
+      <section class="bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 sm:p-7 space-y-5">
+        <h2 class="text-base font-bold text-gray-900">Ubicación y detalles</h2>
+
+        <!-- Buscador de ubicación + Botón Usar mi ubicación -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="map-search-input"
+              placeholder="Buscar ubicación en Venezuela..."
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); searchLocationOnMap();}"
+              class="w-full h-10 px-3.5 pr-10 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+            <button
+              type="button"
+              onclick="searchLocationOnMap()"
+              title="Buscar en el mapa"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-primary transition-colors cursor-pointer"
+            >
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="useCurrentLocation()"
+            class="h-10 px-4 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-xs sm:text-sm font-semibold text-gray-800 inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <i data-lucide="map-pin" class="w-4 h-4 text-gray-700"></i>
+            <span>Usar mi ubicación</span>
+          </button>
+        </div>
+
+        <!-- Mapa Interactivo de Venezuela -->
+        <div>
+          <div id="publish-map" class="w-full h-64 sm:h-72 rounded-xl border border-gray-200 overflow-hidden bg-sky-50"></div>
+          <p id="coords-display" class="text-xs text-gray-400 font-medium mt-2">Lat: — Lng: —</p>
+        </div>
+
+        <!-- Ubicación exacta -->
+        <div>
+          <label for="prop-address" class="block text-xs font-bold text-gray-800 mb-1.5">
+            Ubicación exacta
+          </label>
+          <input
+            type="text"
+            id="prop-address"
+            placeholder="Calle, avenida, edificio o punto de referencia"
+            class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+          />
+        </div>
+
+        <!-- Estado / Municipio / Ciudad / Sector -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div>
+            <label for="prop-state" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Estado <span class="text-gray-800">*</span>
+            </label>
+            <select
+              id="prop-state"
+              required
+              onchange="handleStateChange()"
+              class="enkapta-select w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+            >
+              <option value="" disabled selected>Estado</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="prop-municipality" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Municipio <span class="text-gray-800">*</span>
+            </label>
+            <select
+              id="prop-municipality"
+              required
+              disabled
+              onchange="handleMunicipalityChange()"
+              class="enkapta-select w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-gray-50/70 text-sm text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:cursor-not-allowed"
+            >
+              <option value="" disabled selected>Primero elige estado</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="prop-city" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Ciudad <span class="text-gray-800">*</span>
+            </label>
+            <select
+              id="prop-city"
+              required
+              disabled
+              class="enkapta-select w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-gray-50/70 text-sm text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:cursor-not-allowed"
+            >
+              <option value="" disabled selected>Primero elige municipio</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="prop-sector" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Sector
+            </label>
+            <input
+              type="text"
+              id="prop-sector"
+              placeholder="Ej: Las Mercedes"
+              class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- País / Área (m²) / Habitaciones / Baños / Estacionamientos -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div>
+            <label for="prop-country" class="block text-xs font-bold text-gray-800 mb-1.5">País</label>
+            <input
+              type="text"
+              id="prop-country"
+              value="Venezuela"
+              readonly
+              class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="prop-area" class="block text-xs font-bold text-gray-800 mb-1.5">
+              Área (m²) <span class="text-gray-800">*</span>
+            </label>
+            <input
+              type="number"
+              id="prop-area"
+              min="1"
+              step="any"
+              required
+              placeholder="Ej: 116"
+              class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="prop-rooms" class="block text-xs font-bold text-gray-800 mb-1.5">Habitaciones</label>
+            <input
+              type="number"
+              id="prop-rooms"
+              min="0"
+              placeholder="0"
+              class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="prop-baths" class="block text-xs font-bold text-gray-800 mb-1.5">Baños</label>
+            <input
+              type="number"
+              id="prop-baths"
+              min="0"
+              placeholder="0"
+              class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+          </div>
+
+          <div class="col-span-2 sm:col-span-1">
+            <label for="prop-parking" class="block text-xs font-bold text-gray-800 mb-1.5">Estacionamientos</label>
+            <input
+              type="number"
+              id="prop-parking"
+              min="0"
+              placeholder="0"
+              class="w-full h-10 px-3.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TARJETA 4: CARACTERÍSTICAS                                          -->
+      <!-- =================================================================== -->
+      <section class="bg-white rounded-2xl border border-gray-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 sm:p-7 space-y-4">
+        <h2 class="text-base font-bold text-gray-900">Características</h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Gimnasio" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Gimnasio</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="TV" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>TV</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Aire acondicionado" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Aire acondicionado</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="WiFi" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>WiFi</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Estacionamiento" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Estacionamiento</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Ascensor" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Ascensor</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Seguridad" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Seguridad</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Piscina" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Piscina</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Garaje" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Garaje</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Jardín" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Jardín</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Terraza" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Terraza</span>
+          </label>
+
+          <label class="amenity-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-gray-200 hover:border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-800 cursor-pointer transition-all select-none">
+            <input type="checkbox" name="amenities" value="Amueblado" class="w-4 h-4 rounded border-gray-300 accent-[#FF7900] cursor-pointer">
+            <span>Amueblado</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- BOTÓN FINAL: + Publicar propiedad -->
+      <div class="flex items-center justify-end pt-1 pb-4">
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF7900] hover:bg-[#E66D00] text-white text-sm font-bold shadow-xs hover:shadow-md active:scale-95 transition-all cursor-pointer"
+        >
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Publicar propiedad</span>
+        </button>
+      </div>
+
+    </form>
+
+  </main>
+
+  <!-- MODAL DE ÉXITO AL PUBLICAR -->
+  <div id="modal-publish-success" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-gray-200 shadow-2xl max-w-md w-full p-6 sm:p-7 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-extrabold text-gray-900">¡Propiedad publicada!</h3>
+        <p id="publish-success-summary" class="text-xs sm:text-sm text-gray-500 mt-1 leading-relaxed">
+          Tu inmueble ya se encuentra guardado y visible en tu sección de Mis propiedades.
+        </p>
+      </div>
+      <div class="pt-2 flex flex-col gap-2.5">
+        <a
+          id="btn-success-view-stats"
+          href="estadisticas-propiedad.html"
+          class="w-full py-2.5 px-4 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs sm:text-sm shadow-xs text-center transition-all inline-flex items-center justify-center gap-2"
+        >
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-primary"></i>
+          <span>Ver estadísticas de esta propiedad</span>
+        </a>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <a
+            href="mi-cuenta.html#mis-propiedades"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs sm:text-sm shadow-xs text-center transition-all"
+          >
+            Ir a Mi cuenta
+          </a>
+          <button
+            type="button"
+            onclick="resetPublishForm()"
+            class="flex-1 py-2.5 px-4 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold text-xs sm:text-sm transition-all cursor-pointer"
+          >
+            Publicar otra
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER GLOBAL DE ENKAPTA -->
+  <footer class="bg-white border-t border-gray-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col lg:flex-row justify-between gap-12 lg:gap-16">
+        
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-10 lg:gap-12 flex-1">
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Explorar</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="propiedades.html?categoria=Venta" class="hover:text-primary transition-colors">Comprar</a></li>
+              <li><a href="propiedades.html?categoria=Alquiler" class="hover:text-primary transition-colors">Alquilar</a></li>
+              <li><a href="propiedades.html" class="hover:text-primary transition-colors">Propiedades por estado</a></li>
+              <li><a href="planes.html" class="hover:text-primary transition-colors">Directorio de profesionales</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Recursos</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="aspectos-legales.html" class="hover:text-primary transition-colors">Aspectos legales</a></li>
+              <li><a href="glosario.html" class="hover:text-primary transition-colors">Glosario inmobiliario</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Noticias</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Empresa</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="quienes-somos.html" class="hover:text-primary transition-colors">Sobre nosotros</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Trabaja con nosotros</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Prensa</a></li>
+              <li><a href="planes.html" class="hover:text-primary transition-colors">Precios y Planes</a></li>
+              <li><a href="publicar.html" class="hover:text-primary transition-colors">Publica tu propiedad</a></li>
+              <li><a href="contacto.html" class="hover:text-primary transition-colors">Contacto</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Legal</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="#" class="hover:text-primary transition-colors">Términos y condiciones</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Política de privacidad</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Eliminar cuenta</a></li>
+              <li><a href="planes.html#faq-section" class="hover:text-primary transition-colors">Preguntas frecuentes</a></li>
+              <li><a href="https://wa.me/584248407372" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Centro de ayuda</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="lg:w-96 flex flex-col items-start lg:items-end text-left lg:text-right shrink-0">
+          <a href="index.html" class="inline-flex items-center mb-4 group">
+            <span class="text-3xl sm:text-4xl font-black text-primary tracking-tight group-hover:brightness-110 transition-all">Enkapta</span>
+          </a>
+
+          <p class="text-base sm:text-lg font-semibold text-gray-800 lg:text-right max-w-sm mb-6 leading-snug">
+            La plataforma inmobiliaria moderna. Conectamos compradores, inquilinos y agentes.
+          </p>
+
+          <div class="mb-6 w-full flex flex-col items-start lg:items-end">
+            <span class="text-xs font-black uppercase tracking-wider text-gray-400 mb-3 block">En tu móvil o tablet</span>
+            <div class="flex items-center gap-3 flex-wrap justify-start lg:justify-end">
+              <a href="#" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black hover:bg-gray-900 text-white transition-all shadow-xs hover:shadow-md border border-black group">
+                <svg class="w-5 h-5 fill-current shrink-0 group-hover:scale-105 transition-transform" viewBox="0 0 24 24">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 1.01-2.87-.96.04-2.15.65-2.84 1.45-.6.7-.99 1.77-.96 2.83 1.08.08 2.18-.56 2.79-1.41z"/>
+                </svg>
+                <div class="text-left leading-tight">
+                  <div class="text-[10px] text-gray-300 font-normal">Descárgalo en el</div>
+                  <div class="text-xs font-bold text-white tracking-wide">App Store</div>
+                </div>
+              </a>
+
+              <a href="#" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black hover:bg-gray-900 text-white transition-all shadow-xs hover:shadow-md border border-black group">
+                <svg class="w-5 h-5 shrink-0 group-hover:scale-105 transition-transform" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186A2.296 2.296 0 0 1 3 20.655V3.345c0-.6.23-1.157.61-1.531z"/>
+                  <path fill="#FBBC04" d="M17.186 8.607L13.793 12l3.393 3.393 3.83-2.189a1.642 1.642 0 0 0 0-2.812l-3.83-2.189z"/>
+                  <path fill="#EA4335" d="M3.61 1.814l10.183 10.186 3.393-3.393L5.474.965A2.327 2.327 0 0 0 3.61 1.814z"/>
+                  <path fill="#34A853" d="M3.61 22.186A2.327 2.327 0 0 0 5.474 23.035l11.712-7.642-3.393-3.393L3.61 22.186z"/>
+                </svg>
+                <div class="text-left leading-tight">
+                  <div class="text-[9px] uppercase tracking-wider text-gray-300 font-medium">DESCARGAR EN</div>
+                  <div class="text-xs font-bold text-white tracking-wide">Google Play</div>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 justify-start lg:justify-end mb-4">
+            <a href="https://www.instagram.com/enkapta" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="Instagram">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+              </svg>
+            </a>
+
+            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="Facebook">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+            </a>
+
+            <a href="https://www.tiktok.com/@enkapta" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="TikTok">
+              <svg class="w-4.5 h-4.5 fill-current" viewBox="0 0 24 24">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="text-xs text-gray-400 font-medium lg:text-right">
+            © 2026 Enkapta, C.A. Todos los derechos reservados.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+
+    // =========================================================================
+    // DATOS DE ESTADOS, MUNICIPIOS Y CIUDADES DE VENEZUELA (Con coordenadas)
+    // =========================================================================
+    const VENEZUELA_DATA = {
+      "Distrito Capital": {
+        coords: [10.4806, -66.9036],
+        municipalities: {
+          "Libertador": ["Caracas", "El Recreo", "La Candelaria", "San Bernardino", "El Paraíso", "San Pedro"]
+        }
+      },
+      "Miranda": {
+        coords: [10.4910, -66.8500],
+        municipalities: {
+          "Baruta": ["Caracas", "Las Mercedes", "El Cafetal", "Santa Fe", "Prados del Este", "La Trinidad"],
+          "Chacao": ["Caracas", "Altamira", "Los Palos Grandes", "Chacao", "El Rosal", "La Castellana"],
+          "El Hatillo": ["El Hatillo", "La Lagunita", "Los Naranjos", "Oripoto"],
+          "Sucre": ["Caracas", "Los Dos Caminos", "Sebucán", "Los Chorros", "La Urbina", "Macaracuay"],
+          "Guaicaipuro": ["Los Teques", "San Pedro de los Altos"],
+          "Los Salias": ["San Antonio de los Altos"],
+          "Plaza": ["Guarenas"],
+          "Zamora": ["Guatire"]
+        }
+      },
+      "Carabobo": {
+        coords: [10.1620, -68.0077],
+        municipalities: {
+          "Valencia": ["Valencia", "El Viñedo", "Prebo", "El Trigal", "La Trigaleña"],
+          "Naguanagua": ["Naguanagua", "Mañongo", "La Granja"],
+          "San Diego": ["San Diego", "La Esmeralda", "El Morro"],
+          "Puerto Cabello": ["Puerto Cabello"]
+        }
+      },
+      "Zulia": {
+        coords: [10.6545, -71.6406],
+        municipalities: {
+          "Maracaibo": ["Maracaibo", "Bella Vista", "Tierra Negra", "La Lago", "El Milagro"],
+          "San Francisco": ["San Francisco"],
+          "Cabimas": ["Cabimas"]
+        }
+      },
+      "Aragua": {
+        coords: [10.2469, -67.5958],
+        municipalities: {
+          "Girardot": ["Maracay", "Las Delicias", "La Soledad", "Base Aragua"],
+          "Mario Briceño Iragorry": ["El Limón"],
+          "Santiago Mariño": ["Turmero"],
+          "José Félix Ribas": ["La Victoria"]
+        }
+      },
+      "Nueva Esparta": {
+        coords: [10.9971, -63.9113],
+        municipalities: {
+          "Maneiro": ["Pampatar", "Playa El Ángel", "Jorge Coll", "Costa Azul"],
+          "Mariño": ["Porlamar"],
+          "Arismendi": ["La Asunción"],
+          "Antolín del Campo": ["Playa El Agua", "El Tirano"]
+        }
+      },
+      "Anzoátegui": {
+        coords: [10.1362, -64.6862],
+        municipalities: {
+          "Diego Bautista Urbaneja": ["Lechería", "El Morro", "Las Villas"],
+          "Simón Bolívar": ["Barcelona"],
+          "Juan Antonio Sotillo": ["Puerto La Cruz"],
+          "Simón Rodríguez": ["El Tigre"]
+        }
+      },
+      "Lara": {
+        coords: [10.0647, -69.3570],
+        municipalities: {
+          "Iribarren": ["Barquisimeto", "Nueva Segovia", "Del Este", "Santa Elena"],
+          "Palavecino": ["Cabudare"]
+        }
+      },
+      "Bolívar": {
+        coords: [8.2971, -62.7416],
+        municipalities: {
+          "Caroní": ["Puerto Ordaz", "San Félix", "Alta Vista", "Los Olivos"],
+          "Angostura del Orinoco": ["Ciudad Bolívar"]
+        }
+      },
+      "Mérida": {
+        coords: [8.5897, -71.1561],
+        municipalities: {
+          "Libertador": ["Mérida", "La Pedregosa", "Los Chorros de Milla"],
+          "Campo Elías": ["Ejido"]
+        }
+      },
+      "Táchira": {
+        coords: [7.7669, -72.2250],
+        municipalities: {
+          "San Cristóbal": ["San Cristóbal", "Barrio Obrero", "Las Lomas"],
+          "Cárdenas": ["Táriba"]
+        }
+      },
+      "La Guaira": {
+        coords: [10.5990, -66.9332],
+        municipalities: {
+          "Vargas": ["La Guaira", "Macuto", "Caraballeda", "Catia La Mar", "Maiquetía"]
+        }
+      },
+      "Falcón": {
+        coords: [11.4045, -69.6734],
+        municipalities: {
+          "Carirubana": ["Punto Fijo"],
+          "Miranda": ["Coro"],
+          "Silva": ["Tucacas"]
+        }
+      },
+      "Monagas": {
+        coords: [9.7469, -63.1767],
+        municipalities: {
+          "Maturín": ["Maturín", "Tipuro", "Juanico"]
+        }
+      },
+      "Sucre": {
+        coords: [10.4539, -64.1826],
+        municipalities: {
+          "Sucre": ["Cumaná"],
+          "Bermúdez": ["Carúpano"]
+        }
+      },
+      "Barinas": {
+        coords: [8.6226, -70.2075],
+        municipalities: { "Barinas": ["Barinas", "Alto Barinas"] }
+      },
+      "Portuguesa": {
+        coords: [9.5597, -69.2019],
+        municipalities: { "Páez": ["Acarigua"], "Araure": ["Araure"], "Guanare": ["Guanare"] }
+      },
+      "Guárico": {
+        coords: [9.9115, -67.3538],
+        municipalities: { "Juan Germán Roscio": ["San Juan de los Morros"], "Infante": ["Valle de la Pascua"] }
+      },
+      "Trujillo": {
+        coords: [9.3178, -70.6036],
+        municipalities: { "Valera": ["Valera"], "Trujillo": ["Trujillo"] }
+      },
+      "Yaracuy": {
+        coords: [10.3399, -68.7425],
+        municipalities: { "San Felipe": ["San Felipe"], "Independencia": ["Independencia"] }
+      },
+      "Cojedes": {
+        coords: [9.6612, -68.5827],
+        municipalities: { "Ezequiel Zamora": ["San Carlos"] }
+      },
+      "Apure": {
+        coords: [7.8878, -67.4724],
+        municipalities: { "San Fernando": ["San Fernando de Apure"] }
+      },
+      "Amazonas": {
+        coords: [5.6639, -67.6236],
+        municipalities: { "Atures": ["Puerto Ayacucho"] }
+      },
+      "Delta Amacuro": {
+        coords: [9.0581, -62.0500],
+        municipalities: { "Tucupita": ["Tucupita"] }
+      }
+    };
+
+    const PLAN_META = {
+      'pixel': { name: 'Pixel', role: 'Propietario', quota: 3 },
+      'enfoque': { name: 'Enfoque', role: 'Agente', quota: 15 },
+      'prisma': { name: 'Prisma', role: 'Agencia', quota: 50 },
+      'vision': { name: 'Vision', role: 'Broker', quota: 100 }
+    };
+
+    // Estado del formulario
+    let coverPhotoData = "";
+    let galleryPhotos = [];
+    let selectedCoords = null;
+    let mapInstance = null;
+    let mapMarker = null;
+
+    // =========================================================================
+    // INICIALIZAR PLAN ACTIVO Y BANNER
+    // =========================================================================
+    function initPlanContext() {
+      const params = new URLSearchParams(window.location.search);
+      const urlPlan = params.get('plan');
+      const billing = params.get('billing');
+
+      // Asegurar sesión activa de prueba en el entorno de testeo
+      if (!localStorage.getItem('enkapta_session') || localStorage.getItem('enkapta_session') === 'logged_out') {
+        localStorage.setItem('enkapta_session', 'roger');
+      }
+
+      let user = getAuthUser() || { ...ROGER_USER };
+
+      // Si viene de elegir un plan en planes.html, guardar plan si aún no se guardó
+      if (urlPlan && PLAN_META[urlPlan]) {
+        const meta = PLAN_META[urlPlan];
+        user = {
+          ...user,
+          planId: urlPlan,
+          plan: `Plan ${meta.name}`,
+          role: meta.role,
+          quota: meta.quota,
+          billing: billing || user.billing || 'monthly'
+        };
+        localStorage.setItem('enkapta_user_data', JSON.stringify(user));
+
+        const banner = document.getElementById('plan-activated-banner');
+        const bannerText = document.getElementById('plan-activated-text');
+        if (banner && bannerText) {
+          const billingLabel = billing === 'annual' ? 'Anual (-20%)' : 'Mensual';
+          bannerText.innerHTML = `<strong>Plan ${meta.name} activado</strong> (${billingLabel} · hasta ${meta.quota} propiedades). Completa el formulario para publicar tu inmueble.`;
+          banner.classList.remove('hidden');
+        }
+      }
+
+      // Actualizar píldora de cuenta verificada
+      const savedProps = getUserProperties();
+      const meta = (user.planId && PLAN_META[user.planId]) ? PLAN_META[user.planId] : null;
+      const pillText = document.getElementById('active-plan-pill-text');
+      if (pillText) {
+        if (meta) {
+          pillText.textContent = `Plan ${meta.name} · ${savedProps.length}/${meta.quota} cupos`;
+        } else {
+          pillText.textContent = `Cuenta verificada · Listo para publicar`;
+        }
+      }
+    }
+
+    function getUserProperties() {
+      try {
+        const raw = localStorage.getItem('enkapta_user_properties');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // =========================================================================
+    // FOTOS (PORTADA + GALERÍA 0/20)
+    // =========================================================================
+    function compressImageFile(file, maxW, maxH, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+          if (h > maxH) { w = Math.round((w * maxH) / h); h = maxH; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleCoverSelect(input) {
+      if (!input.files || !input.files[0]) return;
+      compressImageFile(input.files[0], 1200, 800, 0.82, (dataUrl) => {
+        coverPhotoData = dataUrl;
+        const img = document.getElementById('cover-preview-img');
+        const placeholder = document.getElementById('cover-placeholder');
+        const overlay = document.getElementById('cover-hover-overlay');
+        if (img) { img.src = dataUrl; img.classList.remove('hidden'); }
+        if (placeholder) placeholder.classList.add('hidden');
+        if (overlay) overlay.classList.remove('hidden');
+      });
+    }
+
+    function removeCoverPhoto() {
+      coverPhotoData = "";
+      const input = document.getElementById('input-cover-photo');
+      if (input) input.value = "";
+      const img = document.getElementById('cover-preview-img');
+      const placeholder = document.getElementById('cover-placeholder');
+      const overlay = document.getElementById('cover-hover-overlay');
+      if (img) { img.src = ""; img.classList.add('hidden'); }
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function handleGallerySelect(input) {
+      if (!input.files || !input.files.length) return;
+      const files = Array.from(input.files);
+      const remaining = 20 - galleryPhotos.length;
+      const toProcess = files.slice(0, remaining);
+
+      toProcess.forEach((file) => {
+        compressImageFile(file, 900, 700, 0.78, (dataUrl) => {
+          if (galleryPhotos.length < 20) {
+            galleryPhotos.push(dataUrl);
+            renderGallery();
+          }
+        });
+      });
+
+      input.value = "";
+    }
+
+    function removeGalleryPhoto(index) {
+      galleryPhotos.splice(index, 1);
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      const countEl = document.getElementById('gallery-count');
+      if (countEl) countEl.textContent = galleryPhotos.length;
+      if (!grid) return;
+
+      let html = galleryPhotos.map((src, idx) => `
+        <div class="relative w-24 h-20 rounded-xl border border-gray-200 overflow-hidden group shrink-0 bg-gray-100">
+          <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+          <button
+            type="button"
+            onclick="removeGalleryPhoto(${idx})"
+            title="Quitar foto"
+            class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+          >
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </div>
+      `).join('');
+
+      if (galleryPhotos.length < 20) {
+        html += `
+          <button
+            type="button"
+            id="btn-add-gallery"
+            onclick="document.getElementById('input-gallery-photos').click()"
+            title="Agregar fotos a la galería"
+            class="w-24 h-20 rounded-xl border border-gray-200 hover:border-primary/60 bg-white hover:bg-orange-50/20 flex items-center justify-center text-gray-500 hover:text-primary transition-all cursor-pointer shrink-0"
+          >
+            <i data-lucide="plus" class="w-5 h-5"></i>
+          </button>
+        `;
+      }
+
+      grid.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function updateCharCount(textarea) {
+      const el = document.getElementById('desc-char-count');
+      if (el) el.textContent = `${textarea.value.length} / 1000`;
+    }
+
+    // =========================================================================
+    // SELECTORES EN CASCADA (ESTADO -> MUNICIPIO -> CIUDAD)
+    // =========================================================================
+    function populateStates() {
+      const stateSelect = document.getElementById('prop-state');
+      if (!stateSelect) return;
+      Object.keys(VENEZUELA_DATA).forEach((state) => {
+        const opt = document.createElement('option');
+        opt.value = state;
+        opt.textContent = state;
+        stateSelect.appendChild(opt);
+      });
+    }
+
+    function handleStateChange() {
+      const stateVal = document.getElementById('prop-state').value;
+      const munSelect = document.getElementById('prop-municipality');
+      const citySelect = document.getElementById('prop-city');
+
+      munSelect.innerHTML = '<option value="" disabled selected>Selecciona municipio</option>';
+      citySelect.innerHTML = '<option value="" disabled selected>Primero elige municipio</option>';
+      citySelect.disabled = true;
+      citySelect.classList.add('bg-gray-50/70', 'text-gray-400');
+      citySelect.classList.remove('bg-white', 'text-gray-700');
+
+      const data = VENEZUELA_DATA[stateVal];
+      if (!data) return;
+
+      Object.keys(data.municipalities).forEach((mun) => {
+        const opt = document.createElement('option');
+        opt.value = mun;
+        opt.textContent = mun;
+        munSelect.appendChild(opt);
+      });
+
+      munSelect.disabled = false;
+      munSelect.classList.remove('bg-gray-50/70', 'text-gray-400');
+      munSelect.classList.add('bg-white', 'text-gray-700', 'cursor-pointer');
+
+      // Mover mapa al estado elegido
+      if (data.coords && mapInstance) {
+        setMapPin(data.coords[0], data.coords[1], 11);
+      }
+    }
+
+    function handleMunicipalityChange() {
+      const stateVal = document.getElementById('prop-state').value;
+      const munVal = document.getElementById('prop-municipality').value;
+      const citySelect = document.getElementById('prop-city');
+
+      citySelect.innerHTML = '<option value="" disabled selected>Selecciona ciudad</option>';
+
+      const cities = VENEZUELA_DATA[stateVal]?.municipalities?.[munVal] || [];
+      cities.forEach((city) => {
+        const opt = document.createElement('option');
+        opt.value = city;
+        opt.textContent = city;
+        citySelect.appendChild(opt);
+      });
+
+      citySelect.disabled = false;
+      citySelect.classList.remove('bg-gray-50/70', 'text-gray-400');
+      citySelect.classList.add('bg-white', 'text-gray-700', 'cursor-pointer');
+    }
+
+    // =========================================================================
+    // MAPA INTERACTIVO DE VENEZUELA (LEAFLET)
+    // =========================================================================
+    function initMap() {
+      if (typeof L === 'undefined') return;
+      const venezuelaCenter = [6.4238, -66.5897];
+
+      mapInstance = L.map('publish-map', {
+        center: venezuelaCenter,
+        zoom: 5,
+        scrollWheelZoom: false
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 19
+      }).addTo(mapInstance);
+
+      const redPinIcon = L.divIcon({
+        className: 'custom-map-pin',
+        html: `<svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 36 14 36C14 36 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="#EA4335"/>
+          <circle cx="14" cy="13.5" r="5" fill="#991B1B"/>
+        </svg>`,
+        iconSize: [28, 36],
+        iconAnchor: [14, 36]
+      });
+
+      mapMarker = L.marker(venezuelaCenter, { icon: redPinIcon, draggable: true }).addTo(mapInstance);
+
+      mapMarker.on('dragend', function(e) {
+        const pos = e.target.getLatLng();
+        updateCoordsDisplay(pos.lat, pos.lng);
+      });
+
+      mapInstance.on('click', function(e) {
+        setMapPin(e.latlng.lat, e.latlng.lng, Math.max(mapInstance.getZoom(), 12));
+      });
+    }
+
+    function setMapPin(lat, lng, zoom) {
+      if (!mapInstance || !mapMarker) return;
+      mapMarker.setLatLng([lat, lng]);
+      if (zoom) {
+        mapInstance.setView([lat, lng], zoom, { animate: true });
+      } else {
+        mapInstance.panTo([lat, lng], { animate: true });
+      }
+      updateCoordsDisplay(lat, lng);
+    }
+
+    function updateCoordsDisplay(lat, lng) {
+      selectedCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+      const el = document.getElementById('coords-display');
+      if (el) {
+        el.textContent = `Lat: ${selectedCoords.lat}   Lng: ${selectedCoords.lng}`;
+        el.classList.remove('text-gray-400');
+        el.classList.add('text-gray-600');
+      }
+    }
+
+    function useCurrentLocation() {
+      if (!navigator.geolocation) {
+        setMapPin(10.4806, -66.9036, 13);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setMapPin(pos.coords.latitude, pos.coords.longitude, 15);
+        },
+        () => {
+          // Fallback suave a Caracas si el navegador niega ubicación
+          setMapPin(10.4806, -66.9036, 13);
+        },
+        { timeout: 6000 }
+      );
+    }
+
+    function searchLocationOnMap() {
+      const q = (document.getElementById('map-search-input')?.value || '').trim();
+      if (!q) return;
+
+      // Coincidencia rápida local con estados/ciudades de Venezuela
+      const qLower = q.toLowerCase();
+      for (const [state, info] of Object.entries(VENEZUELA_DATA)) {
+        if (state.toLowerCase().includes(qLower)) {
+          setMapPin(info.coords[0], info.coords[1], 11);
+          return;
+        }
+      }
+
+      // Geocodificación abierta (Nominatim restringido a Venezuela)
+      fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ve&limit=1&q=${encodeURIComponent(q)}`)
+        .then(r => r.json())
+        .then(results => {
+          if (results && results[0]) {
+            const lat = parseFloat(results[0].lat);
+            const lon = parseFloat(results[0].lon);
+            setMapPin(lat, lon, 14);
+            const addrInput = document.getElementById('prop-address');
+            if (addrInput && !addrInput.value) {
+              addrInput.value = results[0].display_name.split(',').slice(0, 3).join(',');
+            }
+          }
+        })
+        .catch(() => {
+          setMapPin(10.4806, -66.9036, 12);
+        });
+    }
+
+    // =========================================================================
+    // GUARDAR Y PUBLICAR PROPIEDAD EN LOCALSTORAGE (FLUJO DE TESTEO COMPLETO)
+    // =========================================================================
+    function handlePublishSubmit(e) {
+      e.preventDefault();
+
+      const title = document.getElementById('prop-title').value.trim();
+      const description = document.getElementById('prop-description').value.trim();
+      const category = document.getElementById('prop-category').value;
+      const type = document.getElementById('prop-type').value;
+      const price = parseFloat(document.getElementById('prop-price').value) || 0;
+      const address = document.getElementById('prop-address').value.trim();
+      const state = document.getElementById('prop-state').value;
+      const municipality = document.getElementById('prop-municipality').value;
+      const city = document.getElementById('prop-city').value;
+      const sector = document.getElementById('prop-sector').value.trim();
+      const area = parseFloat(document.getElementById('prop-area').value) || 0;
+      const rooms = parseInt(document.getElementById('prop-rooms').value || '0', 10);
+      const baths = parseInt(document.getElementById('prop-baths').value || '0', 10);
+      const parking = parseInt(document.getElementById('prop-parking').value || '0', 10);
+      const amenities = Array.from(document.querySelectorAll('input[name="amenities"]:checked')).map(el => el.value);
+
+      const currentUser = getAuthUser() || { ...ROGER_USER };
+      const hasPaidPlan = !!(currentUser.planId && currentUser.planId !== 'sin-plan');
+
+      const newProp = {
+        id: 'prop-' + Date.now(),
+        title,
+        description,
+        category,
+        type,
+        price,
+        address,
+        state,
+        municipality,
+        city,
+        sector,
+        country: 'Venezuela',
+        area,
+        rooms,
+        baths,
+        parking,
+        amenities,
+        coords: selectedCoords,
+        cover: coverPhotoData || 'assets/properties/fav-apto.jpg',
+        galleryCount: galleryPhotos.length,
+        status: 'active',
+        hasTour360: true,
+        createdAt: new Date().toISOString()
+      };
+
+      const existing = getUserProperties();
+      existing.unshift(newProp);
+
+      try {
+        localStorage.setItem('enkapta_user_properties', JSON.stringify(existing));
+      } catch (err) {
+        // Si excede espacio por imagen pesada, guardar con foto por defecto
+        newProp.cover = 'assets/properties/fav-apto.jpg';
+        localStorage.setItem('enkapta_user_properties', JSON.stringify(existing));
+      }
+
+      // Actualizar contador en user data
+      const user = getAuthUser() || { ...ROGER_USER };
+      user.properties = existing.map(p => p.id);
+      localStorage.setItem('enkapta_user_data', JSON.stringify(user));
+
+      // Actualizar enlace directo a estadísticas de esta propiedad
+      const statsLink = document.getElementById('btn-success-view-stats');
+      if (statsLink) {
+        statsLink.href = `estadisticas-propiedad.html?id=${encodeURIComponent(newProp.id)}`;
+      }
+
+      // Mostrar modal de éxito
+      const summary = document.getElementById('publish-success-summary');
+      if (summary) {
+        const formattedPrice = price.toLocaleString('de-DE');
+        summary.textContent = `"${title}" (${category} · USD ${formattedPrice}) ya quedó registrada en tu perfil.`;
+      }
+      document.getElementById('modal-publish-success').classList.remove('hidden');
+      initPlanContext();
+      lucide.createIcons();
+    }
+
+    function resetPublishForm() {
+      document.getElementById('publish-property-form').reset();
+      removeCoverPhoto();
+      galleryPhotos = [];
+      renderGallery();
+      document.getElementById('desc-char-count').textContent = '0 / 1000';
+      document.getElementById('prop-municipality').disabled = true;
+      document.getElementById('prop-municipality').innerHTML = '<option value="" disabled selected>Primero elige estado</option>';
+      document.getElementById('prop-city').disabled = true;
+      document.getElementById('prop-city').innerHTML = '<option value="" disabled selected>Primero elige municipio</option>';
+      document.getElementById('modal-publish-success').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Mobile menu toggle
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateStates();
+      initPlanContext();
+      initMap();
+      renderHeaderAuth();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

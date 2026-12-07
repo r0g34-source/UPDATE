@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estadísticas de propiedad — Enkapta</title>
+  <meta name="description" content="Analiza el alcance, impresiones, clics, favoritos, contactos, compartidos y ofertas de tu propiedad en Enkapta.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF (Reporte PDF vectorial) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#FF7900',
+              hover: '#E66D00',
+              glow: '#FF9433',
+              light: '#FFF4EB',
+              soft: '#FDBA74',
+              dark: '#CC6100'
+            },
+            surface: {
+              50: '#F9FAFB',
+              100: '#F3F4F6',
+              200: '#E5E7EB',
+              800: '#1F2937',
+              900: '#111827'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            'glow': '0 0 25px -5px rgba(255, 121, 0, 0.4)',
+            'card-hover': '0 20px 30px -10px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            'floating': '0 16px 48px -12px rgba(15, 23, 42, 0.18)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="assets/stats-web.css">
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/stats-data.js"></script>
+  <script src="assets/date-range-picker.js"></script>
+  <script src="assets/stats-pdf.js"></script>
+  <script src="assets/stats-web.js"></script>
+</head>
+<body class="text-gray-900 min-h-screen flex flex-col">
+
+  <!-- TOP BAR / HEADER GLOBAL DE ENKAPTA -->
+  <header class="bg-white sticky top-0 z-50 border-b border-gray-100 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+      
+        <!-- LEFT: Logo + Nav Items -->
+        <div class="flex items-center space-x-7 lg:space-x-9">
+          <a href="index.html" class="flex items-center gap-2 group shrink-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 shadow-2xs shrink-0 overflow-hidden">
+              <img src="assets/enkapta-logo1.png" alt="Enkapta Logo" class="w-8 h-8 object-contain rounded-lg"/>
+            </div>
+            <span class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-primary to-primary-glow bg-clip-text text-transparent">
+              Enkapta
+            </span>
+          </a>
+
+          <nav class="hidden md:flex items-center space-x-6 lg:space-x-7">
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="index.html">Inicio</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="propiedades.html">Propiedades</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="planes.html">Planes</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="quienes-somos.html">Quiénes somos</a>
+            <a class="text-gray-800 hover:text-primary transition-colors text-sm font-bold" href="contacto.html">Contacto</a>
+          </nav>
+        </div>
+
+        <!-- RIGHT: Auth / Profile Button -->
+        <div class="hidden md:flex items-center space-x-3">
+          <div id="header-auth-container"></div>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <div class="flex items-center md:hidden">
+          <button id="mobile-menu-btn" type="button" class="p-1.5 rounded-lg text-gray-800 hover:text-gray-900 hover:bg-white/60 focus:outline-none">
+            <i data-lucide="menu" stroke-width="1.75" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Mobile Nav Flyout -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-gray-100 bg-white/95 backdrop-blur-md px-4 pt-3 pb-6 space-y-2 mt-2 rounded-2xl mx-4 shadow-lg">
+      <div id="mobile-auth-container"></div>
+      <a href="index.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Inicio</a>
+      <a href="propiedades.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Propiedades</a>
+      <a href="planes.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Planes</a>
+      <a href="quienes-somos.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Quiénes somos</a>
+      <a href="contacto.html" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Contacto</a>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 flex-1 w-full space-y-6">
+
+    <!-- NAVEGACIÓN SUPERIOR + ENCABEZADO DE PROPIEDAD -->
+    <div class="space-y-3">
+      <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
+        <a href="estadisticas.html" class="hover:text-gray-900 transition-colors inline-flex items-center gap-1.5">
+          <i data-lucide="arrow-left" stroke-width="1.8" class="w-3.5 h-3.5"></i>
+          <span>Volver a estadísticas</span>
+        </a>
+        <span class="text-gray-300">/</span>
+        <a href="mi-cuenta.html" class="hover:text-gray-900 transition-colors">Mi cuenta</a>
+      </div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-gray-200/80 bg-gray-100 shrink-0">
+            <img id="prop-cover" src="assets/properties/fav-apto.jpg" alt="Propiedad" class="w-full h-full object-cover">
+          </div>
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="prop-status-pill" class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                Activa
+              </span>
+              <span class="text-gray-300 text-xs">·</span>
+              <span id="prop-days-badge" class="text-xs text-gray-400 font-medium">Publicada hace 1 día</span>
+            </div>
+
+            <h1 id="prop-name" class="text-xl sm:text-[28px] font-bold text-gray-900 tracking-tight truncate leading-tight">
+              Cargando propiedad...
+            </h1>
+
+            <div class="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm text-gray-400">
+              <span id="prop-price" class="font-bold text-primary">USD 0</span>
+              <span>·</span>
+              <span id="prop-location" class="inline-flex items-center gap-1 text-gray-500">Venezuela</span>
+              <span id="prop-specs" class="text-gray-400"></span>
+            </div>
+          </div>
+        </div>
+
+        <select
+          id="property-switcher"
+          onchange="switchProperty(this.value)"
+          aria-label="Cambiar propiedad"
+          class="hidden pill-select h-10 px-4 rounded-full border border-gray-200 bg-white text-xs sm:text-sm font-semibold text-gray-700 hover:border-gray-300 focus:outline-none focus:border-primary transition-colors cursor-pointer w-full lg:w-64 shrink-0"
+        ></select>
+      </div>
+    </div>
+
+    <!-- BARRA DE CONTROLES PILL -->
+    <div id="property-toolbar" class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div id="prop-date-controls" class="flex items-center gap-2 flex-wrap"></div>
+
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <button
+          type="button"
+          onclick="openSharePropertyPDF()"
+          class="h-10 px-3.5 rounded-full border border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-800 inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap"
+        >
+          <i data-lucide="share-2" stroke-width="1.75" class="w-4 h-4 text-gray-500"></i>
+          <span>Compartir PDF</span>
+        </button>
+
+        <a
+          id="btn-edit-property"
+          href="publicar.html"
+          class="h-10 px-3.5 rounded-full border border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-all whitespace-nowrap"
+        >
+          <i data-lucide="pencil" stroke-width="1.7" class="w-3.5 h-3.5 text-gray-500"></i>
+          <span>Editar</span>
+        </a>
+
+        <button
+          type="button"
+          id="btn-toggle-pause"
+          onclick="togglePauseStatus()"
+          class="h-10 px-3.5 rounded-full border border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+        >
+          <i id="btn-toggle-pause-icon" data-lucide="pause" stroke-width="1.65" class="w-4 h-4 text-gray-500"></i>
+          <span id="btn-toggle-pause-label">Pausar</span>
+        </button>
+
+        <a
+          href="estadisticas.html"
+          class="h-10 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap"
+        >
+          <i data-lucide="layout-dashboard" stroke-width="1.8" class="w-4 h-4"></i>
+          <span>Resumen general</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="no-property-state" class="hidden dash-card p-10 sm:p-14 text-center space-y-4">
+      <div class="w-11 h-11 rounded-full border border-gray-200 bg-white text-gray-500 flex items-center justify-center mx-auto">
+        <i data-lucide="bar-chart-2" stroke-width="1.6" class="w-5 h-5"></i>
+      </div>
+      <h2 class="text-lg sm:text-xl font-bold text-gray-900">Aún no tienes propiedades cargadas</h2>
+      <p class="text-sm text-gray-500 max-w-md mx-auto">
+        Publica tu primera propiedad para ver sus estadísticas detalladas.
+      </p>
+      <div class="flex items-center justify-center pt-2">
+        <a href="publicar.html" class="h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2">
+          <i data-lucide="plus" stroke-width="2" class="w-4 h-4"></i>
+          <span>Publicar propiedad</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- DASHBOARD CONTENT -->
+    <div id="property-stats-content" class="space-y-5">
+
+      <!-- =================================================================== -->
+      <!-- FILA 1: 6 KPIs LIMPIOS Y SOBRIOS                                    -->
+      <!-- =================================================================== -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        <!-- KPI 1: Impresiones -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Impresiones</span>
+            <button type="button" onclick="selectMetricAndScroll('impressions')" class="circle-icon-btn cursor-pointer" title="Ver evolución de impresiones">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="kpi-impr-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-impr-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="kpi-impr-sub" class="text-gray-400 font-medium truncate">vs período anterior</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Tasa de clics -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Tasa de clics</span>
+            <button type="button" onclick="selectMetricAndScroll('views')" class="circle-icon-btn cursor-pointer" title="Ver evolución de alcance">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="kpi-ctr-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0.0%</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-ctr-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="kpi-views-sub" class="text-gray-400 font-medium truncate">0 visitas a la ficha</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Favoritos -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Favoritos</span>
+            <button type="button" onclick="document.getElementById('section-prop-engagement').scrollIntoView({behavior:'smooth',block:'center'})" class="circle-icon-btn cursor-pointer" title="Ver interacciones">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="kpi-fav-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-fav-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="kpi-fav-sub" class="text-gray-400 font-medium truncate">guardados por usuarios</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Contactos -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Contactos</span>
+            <button type="button" onclick="selectMetricAndScroll('contacts')" class="circle-icon-btn cursor-pointer" title="Ver evolución de contactos">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="kpi-contacts-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-contacts-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="kpi-contacts-sub" class="text-gray-400 font-medium truncate">0 WA · 0 llamadas</span>
+          </div>
+        </div>
+
+        <!-- KPI 5: Compartidos -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Compartidos</span>
+            <button type="button" onclick="document.getElementById('section-prop-flow').scrollIntoView({behavior:'smooth',block:'center'})" class="circle-icon-btn cursor-pointer" title="Ver origen del tráfico">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="kpi-shares-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-shares-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="kpi-shares-sub" class="text-gray-400 font-medium truncate">enlaces compartidos</span>
+          </div>
+        </div>
+
+        <!-- KPI 6: Ofertas -->
+        <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Ofertas</span>
+            <button type="button" onclick="document.getElementById('section-prop-offers').scrollIntoView({behavior:'smooth',block:'center'})" class="circle-icon-btn cursor-pointer" title="Ver ofertas recientes">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="kpi-offers-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+          <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpi-offers-delta" class="font-semibold text-emerald-700">+0%</span>
+            <span id="kpi-offers-sub" class="text-gray-400 font-medium truncate">ofertas y solicitudes</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 2: GRÁFICO LINEAL DIARIO (IMPRESIONES / ALCANCE / CONTACTOS)   -->
+      <!--         + DONUT DE ORIGEN DEL TRÁFICO                               -->
+      <!-- =================================================================== -->
+      <section id="section-prop-flow" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Izquierda (8 cols): Gráfico Lineal Diario Interactivo -->
+        <div class="lg:col-span-8 dash-card p-5 sm:p-7 flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900 tracking-tight">Evolución por días</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Alterna entre impresiones, alcance (vistas) y contactos de esta propiedad.</p>
+            </div>
+
+            <!-- Pestañas píldora: Impresiones | Alcance | Contactos -->
+            <div class="inline-flex p-1 rounded-full bg-gray-100/90 border border-gray-200/70 self-start sm:self-auto shrink-0">
+              <button type="button" id="prop-tab-impressions" onclick="setChartMetric('impressions')" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-gray-900 shadow-2xs transition-all cursor-pointer">Impresiones</button>
+              <button type="button" id="prop-tab-views" onclick="setChartMetric('views')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer">Alcance</button>
+              <button type="button" id="prop-tab-contacts" onclick="setChartMetric('contacts')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer">Contactos</button>
+            </div>
+          </div>
+
+          <!-- Leyenda de comparación -->
+          <div id="prop-line-chart-legend" class="hidden items-center gap-5 flex-wrap text-xs font-medium text-gray-500 mb-3">
+            <span class="inline-flex items-center gap-2">
+              <span class="w-4 h-0.5 rounded-full bg-primary inline-block"></span>
+              <span id="prop-legend-current-label" class="text-gray-800 font-semibold">Período actual</span>
+            </span>
+            <span class="inline-flex items-center gap-2">
+              <span class="w-4 border-t-2 border-dashed border-slate-400 inline-block"></span>
+              <span id="prop-legend-compare-label" class="text-gray-500">Período comparado</span>
+            </span>
+          </div>
+
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="property-line-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Derecha (4 cols): Donut de origen del tráfico -->
+        <div class="lg:col-span-4 dash-card p-5 sm:p-7 flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-gray-900 tracking-tight">Origen del tráfico</h2>
+            <a href="estadisticas.html" title="Ver dashboard general" class="circle-icon-btn">
+              <i data-lucide="arrow-up-right" stroke-width="1.65" class="w-4 h-4"></i>
+            </a>
+          </div>
+
+          <div class="flex flex-col items-center gap-5 my-auto py-2 w-full">
+            <div class="relative w-40 h-40 shrink-0 mx-auto">
+              <canvas id="traffic-donut-chart"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                <span class="text-[11px] font-medium text-gray-400">Visitas</span>
+                <span id="traffic-center-total" class="text-2xl font-bold text-gray-900 tabular-nums leading-tight mt-0.5">0</span>
+              </div>
+            </div>
+
+            <div id="traffic-sources-legend" class="w-full space-y-2.5 text-xs font-medium text-gray-600"></div>
+          </div>
+
+          <div class="pt-4 mt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs text-gray-400">
+            <span class="truncate">Distribución de visitas a la ficha</span>
+            <span id="traffic-range-label" class="font-semibold text-gray-700 shrink-0">30 días</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 3: INTERÉS REAL DEL COMPRADOR + PRECIO Y NEGOCIACIÓN           -->
+      <!-- =================================================================== -->
+      <section id="section-owner-insights" class="space-y-4">
+
+        <!-- 3 KPIs de Interés real -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+          <!-- Interacción Tour 360° -->
+          <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Interacción Tour 360°</span>
+              <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+                <i data-lucide="orbit" stroke-width="1.65" class="w-3.5 h-3.5 text-gray-500"></i>
+              </span>
+            </div>
+            <div id="kpi-tour360-rate" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0.0%</div>
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+              <span id="kpi-tour360-delta" class="font-semibold text-emerald-700">+0.0 pts</span>
+              <span id="kpi-tour360-sub" class="text-gray-400 font-medium truncate">0 aperturas del recorrido</span>
+            </div>
+          </div>
+
+          <!-- Tiempo promedio en la ficha -->
+          <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Tiempo en la ficha</span>
+              <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+                <i data-lucide="clock" stroke-width="1.65" class="w-3.5 h-3.5 text-gray-500"></i>
+              </span>
+            </div>
+            <div id="kpi-time-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0m 00s</div>
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+              <span id="kpi-time-delta" class="font-semibold text-emerald-700">+0.0%</span>
+              <span id="kpi-time-sub" class="text-gray-400 font-medium truncate">promedio por visita</span>
+            </div>
+          </div>
+
+          <!-- Visitas recurrentes -->
+          <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Visitas recurrentes</span>
+              <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+                <i data-lucide="repeat" stroke-width="1.65" class="w-3.5 h-3.5 text-gray-500"></i>
+              </span>
+            </div>
+            <div id="kpi-returning-val" class="text-3xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-none">0</div>
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+              <span id="kpi-returning-delta" class="font-semibold text-emerald-700">+0.0%</span>
+              <span id="kpi-returning-sub" class="text-gray-400 font-medium truncate">0% volvieron a verla</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 2 Tarjetas de Precio y Negociación (Diseño limpio sin repetición) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- Precio por m² vs promedio de la zona -->
+          <div class="dash-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Precio por m²</span>
+                <span id="kpi-sqm-area" class="text-[11px] font-medium text-gray-400">· 0 m²</span>
+              </div>
+              <span id="kpi-sqm-diff" class="text-xs font-bold text-emerald-700 shrink-0 tabular-nums">0% vs zona</span>
+            </div>
+
+            <div class="grid grid-cols-2 rounded-2xl bg-slate-50 border border-slate-200/70 divide-x divide-slate-200/80 overflow-hidden">
+              <div class="p-3.5 sm:p-4 min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                  <span>Tu inmueble</span>
+                </div>
+                <div class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-tight">
+                  <span id="kpi-sqm-yours">USD 0</span><span id="kpi-sqm-unit-1" class="text-xs font-semibold text-gray-400 ml-0.5">/m²</span>
+                </div>
+              </div>
+              <div class="p-3.5 sm:p-4 min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                  <span id="bar-sqm-zone-label" class="truncate">Promedio zona</span>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-slate-600 tracking-tight tabular-nums leading-tight">
+                  <span id="bar-sqm-zone-val">USD 0</span><span id="kpi-sqm-unit-2" class="text-xs font-semibold text-gray-400 ml-0.5">/m²</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="relative h-1.5 rounded-full bg-slate-100 my-2">
+                <div id="web-pos-span" class="absolute top-0 bottom-0 rounded-full bg-primary/25 transition-all duration-300" style="left:50%;width:0%;"></div>
+                <div class="absolute left-1/2 -top-1 w-0.5 h-3.5 bg-slate-300 rounded-full -translate-x-1/2" title="Promedio de la zona"></div>
+                <div id="web-pos-dot" class="absolute top-1/2 w-3.5 h-3.5 rounded-full bg-primary border-2 border-white shadow-sm -translate-x-1/2 -translate-y-1/2 transition-all duration-300" style="left:50%;"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-medium text-gray-400">
+                <span>Más económico</span>
+                <span>Promedio zona</span>
+                <span>Más alto</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Oferta promedio recibida vs precio publicado -->
+          <div class="dash-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Oferta promedio</span>
+                <span id="kpi-avgoffer-count" class="text-[11px] font-medium text-gray-400">· 0 ofertas</span>
+              </div>
+              <span id="kpi-avgoffer-gap" class="text-xs font-bold text-gray-700 shrink-0 tabular-nums">0% vs publicado</span>
+            </div>
+
+            <div class="grid grid-cols-2 rounded-2xl bg-slate-50 border border-slate-200/70 divide-x divide-slate-200/80 overflow-hidden">
+              <div class="p-3.5 sm:p-4 min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                  <span>Oferta promedio</span>
+                </div>
+                <div class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight tabular-nums leading-tight">
+                  <span id="kpi-avgoffer-val">USD 0</span><span id="kpi-offer-unit-1" class="text-xs font-semibold text-gray-400 ml-0.5"></span>
+                </div>
+              </div>
+              <div class="p-3.5 sm:p-4 min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 mb-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+                  <span>Precio publicado</span>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-slate-600 tracking-tight tabular-nums leading-tight">
+                  <span id="bar-offer-pub-val">USD 0</span><span id="kpi-offer-unit-2" class="text-xs font-semibold text-gray-400 ml-0.5"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs">
+              <span id="kpi-avgoffer-note" class="text-gray-500 font-medium">Brecha de negociación</span>
+              <strong id="kpi-avgoffer-money" class="text-gray-900 font-bold tabular-nums shrink-0">USD 0</strong>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- FILA 4: TABLA DE OFERTAS Y SOLICITUDES + INTERACCIONES              -->
+      <!-- =================================================================== -->
+      <section id="section-prop-offers" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Izquierda (8 cols): Historial cronológico de ofertas y solicitudes -->
+        <div class="lg:col-span-8 dash-card p-5 sm:p-7 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h2 class="text-lg font-bold text-gray-900 tracking-tight">Historial de ofertas y solicitudes</h2>
+                <span id="offers-total-pill" class="text-xs font-semibold text-gray-400">0 registros</span>
+              </div>
+              <p class="text-xs text-gray-400 mt-0.5">Registro cronológico de ofertas económicas y solicitudes de visita.</p>
+            </div>
+            <div class="inline-flex items-center gap-1.5 self-start sm:self-auto">
+              <button type="button" id="web-hf-all" onclick="setWebHistoryFilter('all')" class="px-3 py-1 rounded-full text-xs font-semibold bg-gray-900 text-white border border-gray-900 transition-colors cursor-pointer">Todo</button>
+              <button type="button" id="web-hf-offer" onclick="setWebHistoryFilter('offer')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white text-gray-500 border border-gray-200 hover:text-gray-900 transition-colors cursor-pointer">Ofertas</button>
+              <button type="button" id="web-hf-visit" onclick="setWebHistoryFilter('visit')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white text-gray-500 border border-gray-200 hover:text-gray-900 transition-colors cursor-pointer">Visitas</button>
+            </div>
+          </div>
+
+          <div id="recent-offers-timeline" class="flex-1"></div>
+        </div>
+
+        <!-- Derecha (4 cols): Interacciones y canales -->
+        <div id="section-prop-engagement" class="lg:col-span-4 dash-card p-5 sm:p-7 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-5">
+              <h2 class="text-lg font-bold text-gray-900 tracking-tight">Interacciones</h2>
+              <span class="circle-icon-btn pointer-events-none" aria-hidden="true">
+                <i data-lucide="activity" stroke-width="1.65" class="w-4 h-4 text-gray-600"></i>
+              </span>
+            </div>
+
+            <div id="engagement-bars-list" class="space-y-4"></div>
+          </div>
+
+          <div class="pt-4 mt-5 border-t border-gray-100 text-xs">
+            <div class="flex items-center gap-2 text-gray-500">
+              <i data-lucide="clock" stroke-width="1.7" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
+              <span>Mayor actividad: <strong id="prop-peak-activity" class="font-semibold text-gray-800">—</strong></span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast-notification" class="fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gray-900 text-white shadow-lg text-xs font-semibold">
+      <i data-lucide="check" stroke-width="2.2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">Actualizado</span>
+    </div>
+  </div>
+
+  <!-- FOOTER GLOBAL DE ENKAPTA -->
+  <footer class="bg-white border-t border-gray-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col lg:flex-row justify-between gap-12 lg:gap-16">
+        
+        <!-- Left Section: 4 Columnas de Navegación -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-10 lg:gap-12 flex-1">
+          
+          <!-- 1. EXPLORAR -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Explorar</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="propiedades.html?categoria=Venta" class="hover:text-primary transition-colors">Comprar</a></li>
+              <li><a href="propiedades.html?categoria=Alquiler" class="hover:text-primary transition-colors">Alquilar</a></li>
+              <li><a href="propiedades.html" class="hover:text-primary transition-colors">Propiedades por estado</a></li>
+              <li><a href="planes.html" class="hover:text-primary transition-colors">Directorio de profesionales</a></li>
+            </ul>
+          </div>
+
+          <!-- 2. RECURSOS -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Recursos</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="aspectos-legales.html" class="hover:text-primary transition-colors">Aspectos legales</a></li>
+              <li><a href="glosario.html" class="hover:text-primary transition-colors">Glosario inmobiliario</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Noticias</a></li>
+            </ul>
+          </div>
+
+          <!-- 3. EMPRESA -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Empresa</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="quienes-somos.html" class="hover:text-primary transition-colors">Sobre nosotros</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Trabaja con nosotros</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Prensa</a></li>
+              <li><a href="planes.html" class="hover:text-primary transition-colors">Precios y Planes</a></li>
+              <li><a href="publicar.html" class="hover:text-primary transition-colors">Publica tu propiedad</a></li>
+              <li><a href="contacto.html" class="hover:text-primary transition-colors">Contacto</a></li>
+            </ul>
+          </div>
+
+          <!-- 4. LEGAL -->
+          <div>
+            <h4 class="text-xs font-black tracking-wider text-gray-900 uppercase mb-4 sm:mb-5">Legal</h4>
+            <ul class="space-y-3 text-sm text-gray-600 font-medium">
+              <li><a href="#" class="hover:text-primary transition-colors">Términos y condiciones</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Política de privacidad</a></li>
+              <li><a href="#" class="hover:text-primary transition-colors">Eliminar cuenta</a></li>
+              <li><a href="planes.html#faq-section" class="hover:text-primary transition-colors">Preguntas frecuentes</a></li>
+              <li><a href="https://wa.me/584248407372" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Centro de ayuda</a></li>
+            </ul>
+          </div>
+
+        </div>
+
+        <!-- Right Section: Marca, Slogan, Tarjetas Móviles y Redes -->
+        <div class="lg:w-96 flex flex-col items-start lg:items-end text-left lg:text-right shrink-0">
+          
+          <a href="index.html" class="inline-flex items-center mb-4 group">
+            <span class="text-3xl sm:text-4xl font-black text-primary tracking-tight group-hover:brightness-110 transition-all">Enkapta</span>
+          </a>
+
+          <p class="text-base sm:text-lg font-semibold text-gray-800 lg:text-right max-w-sm mb-6 leading-snug">
+            La plataforma inmobiliaria moderna. Conectamos compradores, inquilinos y agentes.
+          </p>
+
+          <div class="mb-6 w-full flex flex-col items-start lg:items-end">
+            <span class="text-xs font-black uppercase tracking-wider text-gray-400 mb-3 block">En tu móvil o tablet</span>
+            <div class="flex items-center gap-3 flex-wrap justify-start lg:justify-end">
+              
+              <a href="#" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black hover:bg-gray-900 text-white transition-all shadow-xs hover:shadow-md border border-black group">
+                <svg class="w-5 h-5 fill-current shrink-0 group-hover:scale-105 transition-transform" viewBox="0 0 24 24">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 1.01-2.87-.96.04-2.15.65-2.84 1.45-.6.7-.99 1.77-.96 2.83 1.08.08 2.18-.56 2.79-1.41z"/>
+                </svg>
+                <div class="text-left leading-tight">
+                  <div class="text-[10px] text-gray-300 font-normal">Descárgalo en el</div>
+                  <div class="text-xs font-bold text-white tracking-wide">App Store</div>
+                </div>
+              </a>
+
+              <a href="#" class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black hover:bg-gray-900 text-white transition-all shadow-xs hover:shadow-md border border-black group">
+                <svg class="w-5 h-5 shrink-0 group-hover:scale-105 transition-transform" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186A2.296 2.296 0 0 1 3 20.655V3.345c0-.6.23-1.157.61-1.531z"/>
+                  <path fill="#FBBC04" d="M17.186 8.607L13.793 12l3.393 3.393 3.83-2.189a1.642 1.642 0 0 0 0-2.812l-3.83-2.189z"/>
+                  <path fill="#EA4335" d="M3.61 1.814l10.183 10.186 3.393-3.393L5.474.965A2.327 2.327 0 0 0 3.61 1.814z"/>
+                  <path fill="#34A853" d="M3.61 22.186A2.327 2.327 0 0 0 5.474 23.035l11.712-7.642-3.393-3.393L3.61 22.186z"/>
+                </svg>
+                <div class="text-left leading-tight">
+                  <div class="text-[9px] uppercase tracking-wider text-gray-300 font-medium">DESCARGAR EN</div>
+                  <div class="text-xs font-bold text-white tracking-wide">Google Play</div>
+                </div>
+              </a>
+
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 justify-start lg:justify-end mb-4">
+            <a href="https://www.instagram.com/enkapta" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="Instagram">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+              </svg>
+            </a>
+
+            <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="Facebook">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+            </a>
+
+            <a href="https://www.tiktok.com/@enkapta" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white text-gray-700 flex items-center justify-center transition-all hover:scale-110 shadow-2xs" title="TikTok">
+              <svg class="w-4.5 h-4.5 fill-current" viewBox="0 0 24 24">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="text-xs text-gray-400 font-medium lg:text-right">
+            © 2026 Enkapta, C.A. Todos los derechos reservados.
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const { applyDelta: applyDeltaPill, showToast, alignSeriesValues, bindMobileMenu } = EnkaptaWebStats;
+
+    let currentPropId = null;
+    let currentRange = EnkaptaStats.getPresetRange(30);
+    let compareEnabled = false;
+    let compareRange = EnkaptaStats.getPreviousRange(currentRange.start, currentRange.end);
+    let currentChartMetric = 'impressions';
+    let lineChart = null;
+    let trafficDonut = null;
+
+    function switchProperty(propId) {
+      if (!propId) return;
+      currentPropId = propId;
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', propId);
+      window.history.replaceState({}, '', url);
+      renderPropertyDashboard();
+    }
+
+    function setChartMetric(metric) {
+      currentChartMetric = metric;
+      ['impressions', 'views', 'contacts'].forEach(m => {
+        const btn = document.getElementById(`prop-tab-${m}`);
+        if (!btn) return;
+        btn.className = (m === metric)
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-gray-900 shadow-2xs transition-all cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-semibold text-gray-500 hover:text-gray-900 transition-all cursor-pointer';
+      });
+      renderPropertyDashboard();
+    }
+
+    function selectMetricAndScroll(metric) {
+      setChartMetric(metric);
+      document.getElementById('section-prop-flow')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function togglePauseStatus() {
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === currentPropId);
+      if (!prop) return;
+      const nextStatus = prop.status === 'paused' ? 'active' : 'paused';
+      EnkaptaStats.updatePropertyStatus(prop.id, { status: nextStatus });
+      renderPropertyDashboard();
+      showToast(nextStatus === 'paused' ? 'Publicación pausada' : 'Publicación reactivada');
+    }
+
+    function openSharePropertyPDF() {
+      const props = EnkaptaStats.getUserProperties();
+      const prop = props.find(p => p.id === currentPropId) || props[0];
+      if (!prop) return;
+      const stats = EnkaptaStats.getPropertyStats(prop, currentRange);
+      const baselineRange = (compareEnabled && compareRange)
+        ? compareRange
+        : EnkaptaStats.getPreviousRange(currentRange.start, currentRange.end);
+      const prevStats = EnkaptaStats.getPropertyStats(prop, baselineRange);
+
+      EnkaptaStatsPDF.openShareModal('property', {
+        prop,
+        stats,
+        prevStats,
+        currentRange,
+        compareEnabled,
+        compareRange,
+        chartCanvasId: 'property-line-chart'
+      }, showToast);
+    }
+
+    // Gráfico lineal diario interactivo (Impresiones / Alcance / Contactos) + comparación opcional
+    function renderLineChart(series, compareSeries) {
+      const ctx = document.getElementById('property-line-chart');
+      if (!ctx || typeof Chart === 'undefined') return;
+
+      const legendEl = document.getElementById('prop-line-chart-legend');
+      const curLabelEl = document.getElementById('prop-legend-current-label');
+      const compLabelEl = document.getElementById('prop-legend-compare-label');
+
+      const currentLabelText = EnkaptaStats.formatRangeLabel(currentRange.start, currentRange.end);
+      const compareLabelText = compareEnabled && compareRange
+        ? EnkaptaStats.formatRangeLabel(compareRange.start, compareRange.end)
+        : '';
+
+      if (legendEl) {
+        if (compareEnabled && compareSeries && compareSeries.length) {
+          legendEl.classList.remove('hidden');
+          legendEl.classList.add('flex');
+          if (curLabelEl) curLabelEl.textContent = currentLabelText;
+          if (compLabelEl) compLabelEl.textContent = `vs ${compareLabelText}`;
+        } else {
+          legendEl.classList.add('hidden');
+          legendEl.classList.remove('flex');
+        }
+      }
+
+      const metricLabels = {
+        impressions: 'Impresiones',
+        views: 'Alcance (vistas)',
+        contacts: 'Contactos'
+      };
+
+      const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 270);
+      gradient.addColorStop(0, 'rgba(255, 121, 0, 0.20)');
+      gradient.addColorStop(1, 'rgba(255, 121, 0, 0.0)');
+
+      if (lineChart) lineChart.destroy();
+
+      const datasets = [{
+        label: compareEnabled ? `${metricLabels[currentChartMetric]} (${currentLabelText})` : metricLabels[currentChartMetric],
+        data: series.map(p => p[currentChartMetric]),
+        borderColor: '#FF7900',
+        backgroundColor: gradient,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.38,
+        pointRadius: 3.5,
+        pointHoverRadius: 6,
+        pointBackgroundColor: '#FFFFFF',
+        pointBorderColor: '#FF7900',
+        pointBorderWidth: 2.2
+      }];
+
+      if (compareEnabled && compareSeries && compareSeries.length) {
+        datasets.push({
+          label: `Comparación (${compareLabelText})`,
+          data: alignSeriesValues(series.length, compareSeries, currentChartMetric),
+          borderColor: '#94A3B8',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [5, 5],
+          fill: false,
+          tension: 0.38,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+          pointBackgroundColor: '#FFFFFF',
+          pointBorderColor: '#64748B',
+          pointBorderWidth: 1.8
+        });
+      }
+
+      lineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: series.map(p => p.label),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#FFFFFF',
+              titleColor: '#111827',
+              bodyColor: '#4B5563',
+              borderColor: '#E5E7EB',
+              borderWidth: 1,
+              titleFont: { family: 'Plus Jakarta Sans', size: 12, weight: 'bold' },
+              bodyFont: { family: 'Plus Jakarta Sans', size: 12, weight: '600' },
+              padding: 12,
+              cornerRadius: 14,
+              displayColors: compareEnabled
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: '#9CA3AF', font: { family: 'Plus Jakarta Sans', size: 11, weight: '500' }, maxTicksLimit: 8 }
+            },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: '#F3F4F6', borderDash: [4, 4] },
+              ticks: { color: '#9CA3AF', font: { family: 'Plus Jakarta Sans', size: 11, weight: '500' }, maxTicksLimit: 5 }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTrafficDonut(stats) {
+      const ctx = document.getElementById('traffic-donut-chart');
+      const legendEl = document.getElementById('traffic-sources-legend');
+      document.getElementById('traffic-center-total').textContent = EnkaptaStats.formatNumber(stats.views);
+      document.getElementById('traffic-range-label').textContent = `${stats.rangeDays} días`;
+
+      const palette = ['#FF7900', '#FDBA74', '#18181B', '#D1D5DB'];
+      if (legendEl) {
+        legendEl.innerHTML = stats.trafficSources.map((src, i) => `
+          <div class="flex items-center justify-between gap-4">
+            <span class="inline-flex items-center gap-2 text-gray-600">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${palette[i % palette.length]}"></span>
+              <span>${src.label}</span>
+            </span>
+            <span class="font-bold text-gray-900 tabular-nums">${src.pct}%</span>
+          </div>
+        `).join('');
+      }
+
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (trafficDonut) trafficDonut.destroy();
+
+      trafficDonut = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: stats.trafficSources.map(s => s.label),
+          datasets: [{
+            data: stats.trafficSources.map(s => s.pct),
+            backgroundColor: palette,
+            borderWidth: 3,
+            borderColor: '#FFFFFF',
+            borderRadius: 8,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '76%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#FFFFFF',
+              titleColor: '#111827',
+              bodyColor: '#4B5563',
+              borderColor: '#E5E7EB',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 12,
+              callbacks: {
+                label: (c) => ` ${c.label}: ${c.parsed}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPropertyDashboard() {
+      const props = EnkaptaStats.getUserProperties();
+      const emptyEl = document.getElementById('no-property-state');
+      const contentEl = document.getElementById('property-stats-content');
+      const toolbarEl = document.getElementById('property-toolbar');
+      const switcher = document.getElementById('property-switcher');
+
+      if (!props.length) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        if (toolbarEl) toolbarEl.classList.add('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+      if (toolbarEl) toolbarEl.classList.remove('hidden');
+
+      const prop = props.find(p => p.id === currentPropId) || props[0];
+      currentPropId = prop.id;
+
+      if (switcher) {
+        if (props.length > 1) {
+          switcher.classList.remove('hidden');
+          switcher.innerHTML = props.map(p => `<option value="${p.id}" ${p.id === prop.id ? 'selected' : ''}>${p.title}</option>`).join('');
+        } else {
+          switcher.classList.add('hidden');
+        }
+      }
+
+      const stats = EnkaptaStats.getPropertyStats(prop, currentRange);
+      const baselineRange = (compareEnabled && compareRange)
+        ? compareRange
+        : EnkaptaStats.getPreviousRange(currentRange.start, currentRange.end);
+      const prevStats = EnkaptaStats.getPropertyStats(prop, baselineRange);
+      const statusMeta = EnkaptaStats.getStatusMeta(prop);
+
+      // Header
+      document.title = `Estadísticas: ${prop.title} — Enkapta`;
+      document.getElementById('prop-cover').src = prop.cover || 'assets/properties/fav-apto.jpg';
+      document.getElementById('prop-name').textContent = prop.title;
+      document.getElementById('prop-price').textContent = EnkaptaStats.formatCurrency(prop.price);
+      document.getElementById('prop-days-badge').textContent = `Publicada hace ${stats.daysPublished} ${stats.daysPublished === 1 ? 'día' : 'días'}`;
+
+      const locText = [prop.sector, prop.municipality || prop.city, prop.state].filter(Boolean).join(', ') || 'Venezuela';
+      document.getElementById('prop-location').textContent = locText;
+
+      const specsParts = [];
+      if (prop.rooms) specsParts.push(`${prop.rooms} hab.`);
+      if (prop.baths) specsParts.push(`${prop.baths} baños`);
+      if (prop.area) specsParts.push(`${prop.area} m²`);
+      document.getElementById('prop-specs').textContent = specsParts.length ? `· ${specsParts.join(' · ')}` : '';
+
+      const statusPill = document.getElementById('prop-status-pill');
+      statusPill.className = `inline-flex items-center gap-1.5 text-xs ${statusMeta.textClass}`;
+      statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>${statusMeta.label}`;
+
+      const editBtn = document.getElementById('btn-edit-property');
+      if (editBtn) {
+        editBtn.href = `publicar.html?edit=${encodeURIComponent(prop.id)}`;
+      }
+
+      const pauseBtn = document.getElementById('btn-toggle-pause');
+      if (pauseBtn) {
+        const isPaused = prop.status === 'paused';
+        pauseBtn.innerHTML = `<i data-lucide="${isPaused ? 'play' : 'pause'}" stroke-width="1.65" class="w-4 h-4 text-gray-500"></i><span id="btn-toggle-pause-label">${isPaused ? 'Reactivar' : 'Pausar'}</span>`;
+      }
+
+      // KPIs con deltas reales calculados vs período comparado/anterior
+      document.getElementById('kpi-impr-val').textContent = EnkaptaStats.formatNumber(stats.impressions);
+      applyDeltaPill(document.getElementById('kpi-impr-delta'), EnkaptaStats.calcPercentDelta(stats.impressions, prevStats.impressions));
+      document.getElementById('kpi-impr-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevStats.impressions)}`
+        : 'vs período anterior';
+
+      document.getElementById('kpi-ctr-val').textContent = `${stats.ctr.toFixed(1)}%`;
+      applyDeltaPill(document.getElementById('kpi-ctr-delta'), Number((stats.ctr - prevStats.ctr).toFixed(1)), ' pts');
+      document.getElementById('kpi-views-sub').textContent = compareEnabled
+        ? `vs ${prevStats.ctr.toFixed(1)}% (${EnkaptaStats.formatNumber(stats.views)} visitas)`
+        : `${EnkaptaStats.formatNumber(stats.views)} visitas a la ficha`;
+
+      document.getElementById('kpi-fav-val').textContent = EnkaptaStats.formatNumber(stats.favorites);
+      applyDeltaPill(document.getElementById('kpi-fav-delta'), EnkaptaStats.calcPercentDelta(stats.favorites, prevStats.favorites));
+      document.getElementById('kpi-fav-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevStats.favorites)}`
+        : 'guardados por usuarios';
+
+      document.getElementById('kpi-contacts-val').textContent = EnkaptaStats.formatNumber(stats.contactsTotal);
+      applyDeltaPill(document.getElementById('kpi-contacts-delta'), EnkaptaStats.calcPercentDelta(stats.contactsTotal, prevStats.contactsTotal));
+      document.getElementById('kpi-contacts-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevStats.contactsTotal)} (${stats.contactsWhatsapp} WA · ${stats.contactsCall} ll.)`
+        : `${stats.contactsWhatsapp} WhatsApp · ${stats.contactsCall} llamadas`;
+
+      document.getElementById('kpi-shares-val').textContent = EnkaptaStats.formatNumber(stats.shares);
+      applyDeltaPill(document.getElementById('kpi-shares-delta'), EnkaptaStats.calcPercentDelta(stats.shares, prevStats.shares));
+      document.getElementById('kpi-shares-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevStats.shares)}`
+        : 'enlaces compartidos';
+
+      document.getElementById('kpi-offers-val').textContent = EnkaptaStats.formatNumber(stats.offersCount);
+      applyDeltaPill(document.getElementById('kpi-offers-delta'), EnkaptaStats.calcPercentDelta(stats.offersCount, prevStats.offersCount));
+      document.getElementById('kpi-offers-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevStats.offersCount)}`
+        : 'ofertas y solicitudes';
+
+      // 5 Nuevos KPIs: Interés real del comprador
+      if (prop.hasTour360) {
+        document.getElementById('kpi-tour360-rate').textContent = `${stats.tour360Rate.toFixed(1)}%`;
+        applyDeltaPill(document.getElementById('kpi-tour360-delta'), Number((stats.tour360Rate - prevStats.tour360Rate).toFixed(1)), ' pts');
+        document.getElementById('kpi-tour360-sub').textContent = compareEnabled
+          ? `vs ${prevStats.tour360Rate.toFixed(1)}% (${EnkaptaStats.formatNumber(stats.tour360Views)} aperturas)`
+          : `${EnkaptaStats.formatNumber(stats.tour360Views)} aperturas del recorrido`;
+      } else {
+        document.getElementById('kpi-tour360-rate').textContent = 'Sin 360°';
+        const tDeltaEl = document.getElementById('kpi-tour360-delta');
+        tDeltaEl.className = 'font-medium text-gray-400';
+        tDeltaEl.textContent = 'No activo';
+        document.getElementById('kpi-tour360-sub').textContent = 'Añade Tour 360° para medirlo';
+      }
+
+      document.getElementById('kpi-time-val').textContent = stats.avgTimeOnPageFormatted;
+      applyDeltaPill(document.getElementById('kpi-time-delta'), EnkaptaStats.calcPercentDelta(stats.avgTimeOnPageSec, prevStats.avgTimeOnPageSec));
+      document.getElementById('kpi-time-sub').textContent = compareEnabled
+        ? `vs ${prevStats.avgTimeOnPageFormatted}`
+        : 'promedio por visita';
+
+      document.getElementById('kpi-returning-val').textContent = EnkaptaStats.formatNumber(stats.returningVisitors);
+      applyDeltaPill(document.getElementById('kpi-returning-delta'), EnkaptaStats.calcPercentDelta(stats.returningVisitors, prevStats.returningVisitors));
+      document.getElementById('kpi-returning-sub').textContent = compareEnabled
+        ? `vs ${EnkaptaStats.formatNumber(prevStats.returningVisitors)} (${stats.returningRate}% del total)`
+        : `${stats.returningRate}% volvieron a verla`;
+
+      // Precio por m² vs promedio de la zona
+      const sqmUnit = stats.isRent ? '/m²/mes' : '/m²';
+      const fmtSqmNum = (v) => stats.isRent
+        ? `USD ${Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+        : `USD ${Math.round(v).toLocaleString('de-DE')}`;
+
+      document.getElementById('kpi-sqm-yours').textContent = fmtSqmNum(stats.pricePerSqm);
+      document.getElementById('kpi-sqm-area').textContent = `· ${stats.areaSqm} m²`;
+      document.getElementById('bar-sqm-zone-label').textContent = stats.zoneName;
+      document.getElementById('bar-sqm-zone-val').textContent = fmtSqmNum(stats.zoneAvgPerSqm);
+      document.getElementById('kpi-sqm-unit-1').textContent = sqmUnit;
+      document.getElementById('kpi-sqm-unit-2').textContent = sqmUnit;
+
+      const dotPct = Math.max(8, Math.min(92, 50 + (Number(stats.priceVsZonePct) || 0) * 1.8));
+      document.getElementById('web-pos-dot').style.left = `${dotPct}%`;
+      const spanEl = document.getElementById('web-pos-span');
+      if (spanEl) {
+        spanEl.style.left = `${Math.min(50, dotPct)}%`;
+        spanEl.style.width = `${Math.abs(dotPct - 50)}%`;
+      }
+
+      const sqmDiffEl = document.getElementById('kpi-sqm-diff');
+      const diffAbs = Math.abs(stats.priceVsZonePct).toFixed(1);
+      if (stats.priceVsZonePct <= -2) {
+        sqmDiffEl.className = 'text-xs font-bold text-emerald-700 shrink-0 tabular-nums';
+        sqmDiffEl.textContent = `-${diffAbs}% bajo la zona`;
+      } else if (stats.priceVsZonePct >= 2) {
+        sqmDiffEl.className = 'text-xs font-bold text-amber-700 shrink-0 tabular-nums';
+        sqmDiffEl.textContent = `+${diffAbs}% sobre la zona`;
+      } else {
+        sqmDiffEl.className = 'text-xs font-bold text-gray-600 shrink-0 tabular-nums';
+        sqmDiffEl.textContent = 'En línea con la zona';
+      }
+
+      // Oferta promedio recibida vs precio publicado
+      const pubPrice = Number(prop.price) || 0;
+      const priceUnit = stats.isRent ? '/mes' : '';
+      document.getElementById('kpi-avgoffer-val').textContent = EnkaptaStats.formatCurrency(stats.avgOfferAmount);
+      document.getElementById('kpi-avgoffer-count').textContent = `· ${stats.directOffersCount} ${stats.directOffersCount === 1 ? 'oferta' : 'ofertas'}`;
+      document.getElementById('bar-offer-pub-val').textContent = EnkaptaStats.formatCurrency(pubPrice);
+      document.getElementById('kpi-offer-unit-1').textContent = priceUnit;
+      document.getElementById('kpi-offer-unit-2').textContent = priceUnit;
+
+      const offerGapEl = document.getElementById('kpi-avgoffer-gap');
+      const gapDiffMoney = Math.abs(pubPrice - stats.avgOfferAmount);
+      if (stats.offerGapPct < 0) {
+        offerGapEl.className = 'text-xs font-bold text-gray-700 shrink-0 tabular-nums';
+        offerGapEl.textContent = `${stats.offerGapPct.toFixed(1)}% vs publicado`;
+        document.getElementById('kpi-avgoffer-note').textContent = 'Brecha bajo precio publicado';
+        document.getElementById('kpi-avgoffer-money').textContent = `-${EnkaptaStats.formatCurrency(gapDiffMoney)}${priceUnit}`;
+      } else if (stats.offerGapPct > 0) {
+        offerGapEl.className = 'text-xs font-bold text-emerald-700 shrink-0 tabular-nums';
+        offerGapEl.textContent = `+${stats.offerGapPct.toFixed(1)}% vs publicado`;
+        document.getElementById('kpi-avgoffer-note').textContent = 'Por encima del precio publicado';
+        document.getElementById('kpi-avgoffer-money').textContent = `+${EnkaptaStats.formatCurrency(gapDiffMoney)}${priceUnit}`;
+      } else {
+        offerGapEl.className = 'text-xs font-bold text-emerald-700 shrink-0 tabular-nums';
+        offerGapEl.textContent = '0.0% vs publicado';
+        document.getElementById('kpi-avgoffer-note').textContent = 'Ofertas al precio publicado';
+        document.getElementById('kpi-avgoffer-money').textContent = 'Sin brecha';
+      }
+
+      // Barras limpias de interacciones (singular/plural correcto)
+      const waPct = stats.contactsTotal > 0 ? Math.round((stats.contactsWhatsapp / stats.contactsTotal) * 100) : 0;
+      const callPct = stats.contactsTotal > 0 ? Math.max(0, 100 - waPct) : 0;
+      const tourPct = stats.views > 0 ? Math.min(100, Math.round((stats.tour360Views / stats.views) * 100)) : 0;
+      const galPct = stats.views > 0 ? Math.min(100, Math.round((stats.galleryViews / stats.views) * 100)) : 0;
+
+      const peakEl = document.getElementById('prop-peak-activity');
+      if (peakEl && stats.peakActivityLabel) {
+        peakEl.textContent = stats.peakActivityLabel;
+      }
+
+      const engagementItems = [
+        { label: 'WhatsApp', value: `${stats.contactsWhatsapp} ${stats.contactsWhatsapp === 1 ? 'contacto' : 'contactos'}`, pct: stats.contactsWhatsapp > 0 ? waPct : 0, empty: stats.contactsWhatsapp === 0 },
+        { label: 'Llamadas', value: `${stats.contactsCall} ${stats.contactsCall === 1 ? 'llamada' : 'llamadas'}`, pct: stats.contactsCall > 0 ? callPct : 0, empty: stats.contactsCall === 0 },
+        { label: 'Tour 360°', value: prop.hasTour360 ? `${EnkaptaStats.formatNumber(stats.tour360Views)} ${stats.tour360Views === 1 ? 'apertura' : 'aperturas'}` : 'No activo', pct: prop.hasTour360 ? tourPct : 0, empty: !prop.hasTour360 || stats.tour360Views === 0 },
+        { label: 'Galería de fotos', value: `${EnkaptaStats.formatNumber(stats.galleryViews)} ${stats.galleryViews === 1 ? 'vista' : 'vistas'}`, pct: galPct, empty: stats.galleryViews === 0 }
+      ];
+
+      document.getElementById('engagement-bars-list').innerHTML = engagementItems.map(item => `
+        <div class="space-y-1.5">
+          <div class="flex items-baseline justify-between gap-2 text-xs">
+            <span class="font-semibold text-gray-700">${item.label}</span>
+            <span class="inline-flex items-baseline gap-1.5 tabular-nums whitespace-nowrap">
+              <strong class="${item.empty ? 'font-semibold text-gray-400' : 'font-bold text-gray-900'}">${item.value}</strong>
+              <span class="text-[11px] font-semibold text-gray-400">${item.pct}%</span>
+            </span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full bg-primary transition-all duration-500" style="width:${item.pct}%;"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // Historial cronológico de ofertas y solicitudes
+      window._webLastProp = prop;
+      window._webLastStats = stats;
+      renderWebHistoryTimeline();
+
+      renderLineChart(stats.dailySeries, compareEnabled ? prevStats.dailySeries : null);
+      renderTrafficDonut(stats);
+      lucide.createIcons();
+    }
+
+    let webHistoryFilter = 'all';
+    function setWebHistoryFilter(f) {
+      webHistoryFilter = f;
+      ['all', 'offer', 'visit'].forEach(k => {
+        const b = document.getElementById(`web-hf-${k}`);
+        if (!b) return;
+        if (k === f) {
+          b.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-gray-900 text-white border border-gray-900 transition-colors cursor-pointer';
+        } else {
+          b.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-white text-gray-500 border border-gray-200 hover:text-gray-900 transition-colors cursor-pointer';
+        }
+      });
+      renderWebHistoryTimeline();
+    }
+
+    function renderWebHistoryTimeline() {
+      const prop = window._webLastProp;
+      const stats = window._webLastStats;
+      const wrap = document.getElementById('recent-offers-timeline');
+      if (!prop || !stats || !wrap) return;
+
+      const filtered = (stats.recentOffers || []).filter(o => {
+        if (webHistoryFilter === 'offer') return o.type === 'Oferta';
+        if (webHistoryFilter === 'visit') return o.type !== 'Oferta';
+        return true;
+      });
+
+      document.getElementById('offers-total-pill').textContent = `${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="py-8 text-center text-sm text-gray-400">Sin movimientos en esta categoría para el período seleccionado.</div>`;
+        return;
+      }
+
+      const priceUnit = stats.isRent ? '/mes' : '';
+      wrap.innerHTML = filtered.map((o, idx) => {
+        const isOffer = o.type === 'Oferta';
+        const isLast = idx === filtered.length - 1;
+        const stColor = o.status === 'Pendiente'
+          ? 'text-primary'
+          : (o.status === 'Visita agendada' ? 'text-emerald-700' : 'text-gray-500');
+        const diffTxt = (isOffer && typeof o.diffPct === 'number')
+          ? `${o.diffPct > 0 ? '+' : ''}${o.diffPct.toFixed(1)}% vs publicado`
+          : 'Solicitud de visita';
+        const waHref = `https://wa.me/584248407372?text=${encodeURIComponent(`Hola ${o.name}, gracias por tu interés en ${prop.title} en Enkapta.`)}`;
+
+        return `
+          <div class="relative flex gap-4 ${isLast ? '' : 'pb-5'}">
+            <div class="relative w-3.5 shrink-0 flex justify-center">
+              ${isLast ? '' : '<span class="absolute top-3.5 bottom-0 w-px bg-slate-200"></span>'}
+              <span class="relative z-10 w-2.5 h-2.5 mt-1.5 rounded-full ${isOffer ? 'bg-primary' : 'bg-slate-400'} ring-4 ring-white"></span>
+            </div>
+            <div class="flex-1 min-w-0 ${isLast ? '' : 'pb-4 border-b border-gray-100'}">
+              <div class="flex items-center justify-between gap-2 text-xs text-gray-400 mb-1">
+                <span>${o.dateLabel || o.timeLabel} · ${o.channel}</span>
+                <span class="font-semibold ${stColor} shrink-0">${o.status || 'Registrado'}</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-3 flex-wrap">
+                <div class="flex items-baseline gap-2 min-w-0">
+                  <span class="text-sm font-bold text-gray-900">${o.name}</span>
+                  <span class="text-xs font-medium text-gray-400">${diffTxt}</span>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  ${isOffer && o.amount ? `<span class="text-sm font-extrabold text-gray-900 tabular-nums">USD ${o.amount.toLocaleString('de-DE')}${priceUnit}</span>` : ''}
+                  <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-primary hover:underline whitespace-nowrap">Responder ↗</a>
+                </div>
+              </div>
+              ${o.message ? `<p class="mt-1 text-xs text-gray-500 leading-relaxed">${o.message}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function initPage() {
+      EnkaptaStats.ensureTestSession();
+      const params = new URLSearchParams(window.location.search);
+      currentPropId = params.get('id');
+      renderHeaderAuth();
+      const picker = EnkaptaDatePicker.mount(document.getElementById('prop-date-controls'), {
+        initialRange: currentRange,
+        initialPreset: '30d',
+        onChange: ({ range, compareEnabled: isComp, compareRange: compRange }) => {
+          currentRange = range;
+          compareEnabled = isComp;
+          compareRange = compRange || EnkaptaStats.getPreviousRange(range.start, range.end);
+          renderPropertyDashboard();
+        }
+      });
+      if (picker) {
+        const st = picker.getState();
+        currentRange = st.range;
+        compareEnabled = st.compareEnabled;
+        compareRange = st.compareRange || EnkaptaStats.getPreviousRange(st.range.start, st.range.end);
+      }
+      renderPropertyDashboard();
+    }
+
+    bindMobileMenu();
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>

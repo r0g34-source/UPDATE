@@ -1232,13 +1232,40 @@
       }
     }
 
+    const planMeta = {
+      'sin-plan': { name: 'Visitante', role: 'Visitante', quota: 0 },
+      'pixel': { name: 'Pixel', role: 'Propietario', quota: 3 },
+      'enfoque': { name: 'Enfoque', role: 'Agente', quota: 15 },
+      'prisma': { name: 'Prisma', role: 'Agencia', quota: 50 },
+      'vision': { name: 'Vision', role: 'Broker', quota: 100 }
+    };
+
     function selectPlan(planId) {
       selectedPlanId = planId;
       if (planId === 'enterprise') {
         window.open('https://wa.me/584248407372?text=Hola,%20quisiera%20información%20sobre%20el%20Plan%20Enterprise%20para%20equipos%20de%20Enkapta', '_blank');
         return;
       }
-      alert(`Has seleccionado el plan: ${planNames[planId] || planId} (${currentBilling === 'annual' ? 'Facturación Anual con 20% descuento' : 'Facturación Mensual'}).\nEn esta versión de prueba el cambio es gratuito y sin pasarela de pago.`);
+
+      const meta = planMeta[planId] || { name: planNames[planId] || planId, role: 'Agente', quota: 15 };
+
+      // Activar sesión de prueba y guardar el plan seleccionado en el perfil
+      if (!localStorage.getItem('enkapta_session') || localStorage.getItem('enkapta_session') === 'logged_out') {
+        localStorage.setItem('enkapta_session', 'roger');
+      }
+      const existingUser = (typeof getAuthUser === 'function' && getAuthUser()) || (typeof ROGER_USER !== 'undefined' ? ROGER_USER : {});
+      const updatedUser = {
+        ...existingUser,
+        planId: planId,
+        plan: `Plan ${meta.name}`,
+        role: meta.role,
+        quota: meta.quota,
+        billing: currentBilling
+      };
+      localStorage.setItem('enkapta_user_data', JSON.stringify(updatedUser));
+
+      // Redireccionar directamente a la página de publicar propiedad
+      window.location.href = `publicar.html?plan=${encodeURIComponent(planId)}&billing=${encodeURIComponent(currentBilling)}`;
     }
   
 </script>

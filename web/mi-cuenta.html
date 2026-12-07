@@ -61,8 +61,9 @@
     }
   </style>
 
-  <!-- Auth Logic -->
+  <!-- Auth & Stats Logic -->
   <script src="assets/auth.js"></script>
+  <script src="assets/stats-data.js"></script>
 </head>
 <body class="bg-gray-50/70 text-gray-900 min-h-screen flex flex-col">
 
@@ -179,7 +180,7 @@
               </span>
             </div>
             <p class="text-xs sm:text-sm text-gray-500 font-medium flex items-center gap-1.5 flex-wrap">
-              <span id="hero-display-role" class="text-gray-700 font-semibold">Plan Visitante</span>
+              <span id="hero-display-role" class="text-gray-700 font-semibold">Cuenta verificada</span>
               <span class="text-gray-300">·</span>
               <span id="hero-display-email" class="text-gray-500 truncate max-w-[220px] sm:max-w-none">rogeralejandroquijadaavilera@gmail.com</span>
             </p>
@@ -187,8 +188,17 @@
 
         </div>
 
-        <!-- Botones de Acción (En móvil: 2 columnas completas bajo el nombre; En desktop: alineados a la derecha) -->
+        <!-- Botones de Acción (Ver mis estadísticas solo visible cuando tiene al menos 1 propiedad) -->
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 pb-2 sm:pb-3 w-full sm:w-auto shrink-0">
+          <a 
+            id="btn-view-my-stats"
+            href="estadisticas.html" 
+            class="hidden col-span-2 sm:col-span-1 px-3.5 sm:px-4.5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-md active:scale-95 transition-all items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
+            title="Ver dashboard general de tráfico, rendimiento y cartera"
+          >
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Ver mis estadísticas</span>
+          </a>
           <a 
             id="btn-view-public-profile"
             href="perfil.html?u=me" 
@@ -211,28 +221,19 @@
 
       </div>
 
-      <!-- Barra de Estadísticas en 4 Tarjetas Organizadas (Estilo unificado con perfil.html: bordes más definidos y números en gris) -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 pt-5 sm:pt-6 pb-6 sm:pb-8 border-t border-gray-100 mt-5 sm:mt-6">
+      <!-- Barra de Estadísticas en 3 Tarjetas Organizadas (Sin tarjeta de Plan actual / Visitante) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-5 sm:pt-6 pb-6 sm:pb-8 border-t border-gray-100 mt-5 sm:mt-6">
         
-        <!-- Stat 1: Plan -->
-        <div class="bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 p-3.5 sm:p-4.5 shadow-2xs transition-all flex flex-col justify-between">
-          <span class="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Plan actual</span>
-          <div class="text-base sm:text-xl font-extrabold text-gray-600 tracking-tight">
-            Visitante
-          </div>
-          <span class="text-[11px] sm:text-xs text-gray-400 font-medium mt-1">Gratis permanente</span>
-        </div>
-
-        <!-- Stat 2: Propiedades -->
+        <!-- Stat 1: Propiedades -->
         <div class="bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 p-3.5 sm:p-4.5 shadow-2xs transition-all flex flex-col justify-between">
           <span class="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Propiedades activas</span>
-          <div class="text-base sm:text-xl font-extrabold text-gray-600 tracking-tight">
-            0 / 0 cupos
+          <div id="stat-props-quota" class="text-base sm:text-xl font-extrabold text-gray-600 tracking-tight">
+            0 propiedades
           </div>
-          <a href="planes.html" class="text-[11px] sm:text-xs text-primary hover:underline font-semibold mt-1 truncate block" title="Activar cupo para publicar">Activar cupo →</a>
+          <a id="stat-props-action" href="publicar.html" class="text-[11px] sm:text-xs text-primary hover:underline font-semibold mt-1 truncate block" title="Publicar propiedad">Publicar propiedad →</a>
         </div>
 
-        <!-- Stat 3: Favoritos -->
+        <!-- Stat 2: Favoritos -->
         <div class="bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 p-3.5 sm:p-4.5 shadow-2xs transition-all flex flex-col justify-between">
           <span class="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Favoritos guardados</span>
           <div class="text-base sm:text-xl font-extrabold text-gray-600 tracking-tight">
@@ -244,14 +245,14 @@
           </a>
         </div>
 
-        <!-- Stat 4: Registro / Antigüedad -->
+        <!-- Stat 3: Registro / Antigüedad -->
         <div class="bg-white rounded-2xl border border-gray-200/90 hover:border-gray-300 p-3.5 sm:p-4.5 shadow-2xs transition-all flex flex-col justify-between">
           <span class="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Miembro desde</span>
           <div class="text-xs sm:text-sm md:text-base font-extrabold text-gray-600 tracking-tight truncate" title="Septiembre 2026">
             Septiembre 2026
           </div>
           <span class="text-[11px] sm:text-xs text-emerald-600 font-semibold flex items-center gap-1 mt-1">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i> Verificado
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i> Cuenta verificada
           </span>
         </div>
 
@@ -434,7 +435,7 @@
         <!-- Tarea 5: Primer inmueble -->
         <div 
           id="task-card-property"
-          onclick="window.location.href='planes.html'" 
+          onclick="window.location.href='publicar.html'" 
           class="group p-4 rounded-2xl border border-gray-200/90 hover:border-gray-300 hover:bg-gray-50/50 transition-all cursor-pointer flex flex-col justify-between gap-3 text-left"
         >
           <div class="space-y-2">
@@ -621,36 +622,49 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Mis propiedades</h2>
-          <p class="text-xs sm:text-sm text-gray-500 mt-0.5">0 de 0 activas en el plan visitante.</p>
+          <p id="my-properties-subtitle" class="text-xs sm:text-sm text-gray-500 mt-0.5">Aún no tienes propiedades publicadas.</p>
         </div>
 
-        <button 
-          type="button" 
-          onclick="openPublishModal()" 
-          class="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-md active:scale-95 transition-all cursor-pointer self-start sm:self-auto whitespace-nowrap"
-        >
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Publicar propiedad</span>
-        </button>
+        <div class="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+          <a 
+            id="btn-section-my-stats"
+            href="estadisticas.html" 
+            class="hidden items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-200/90 hover:border-primary/50 hover:bg-orange-50/40 bg-white text-gray-700 hover:text-primary text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+          >
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Ver mis estadísticas</span>
+          </a>
+          <button 
+            type="button" 
+            onclick="openPublishModal()" 
+            class="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-md active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Publicar propiedad</span>
+          </button>
+        </div>
       </div>
 
+      <!-- Grid Dinámico de Propiedades Publicadas -->
+      <div id="my-properties-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
       <!-- Empty State Moderno y Refinado (Tipográfico y Minimalista) -->
-      <div class="bg-white rounded-2xl border border-gray-200/90 p-8 sm:p-12 text-center shadow-xs">
+      <div id="my-properties-empty" class="bg-white rounded-2xl border border-gray-200/90 p-8 sm:p-12 text-center shadow-xs">
         <h3 class="text-base sm:text-lg font-bold text-gray-900">
           Todavía no publicaste ninguna propiedad.
         </h3>
         
         <p class="text-xs sm:text-sm text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
-          Tu cuenta actual está lista para buscar y guardar favoritos. Si deseas publicar apartamentos, casas o locales comerciales, activa un plan o publica un inmueble individual.
+          Tu cuenta verificada está lista para publicar apartamentos, casas, oficinas o locales comerciales. Al publicar tu primera propiedad se activará tu panel de estadísticas.
         </p>
 
-        <div class="flex items-center justify-center mt-6">
+        <div class="flex items-center justify-center gap-3 flex-wrap mt-6">
           <a 
-            href="planes.html" 
-            class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl border border-gray-200 hover:border-primary hover:bg-orange-50/50 hover:text-primary text-xs sm:text-sm font-bold text-gray-700 shadow-2xs transition-all cursor-pointer"
+            href="publicar.html" 
+            class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer"
           >
-            <span>Ver planes</span>
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Publicar propiedad</span>
           </a>
         </div>
       </div>
@@ -770,59 +784,24 @@
       </div>
     </div>
 
-    <!-- SECCIÓN 3: MI PLAN (Formato moderno y limpio de Enkapta) -->
-    <div id="mi-plan" class="space-y-4 pt-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Mi plan</h2>
-          <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Controla tu suscripción, cupos y beneficios activos.</p>
-        </div>
-
-        <a 
-          href="planes.html" 
-          class="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1"
-        >
-          <span>Comparar todos los planes</span>
-          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-        </a>
-      </div>
-
+    <!-- SECCIÓN 3: CALL TO ACTION PARA AUMENTAR O CAMBIAR DE PLAN -->
+    <div id="mi-plan" class="pt-4">
       <div class="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        <div class="space-y-3">
-          <div class="flex items-center gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-gray-100 text-gray-800">
-              Plan activo
-            </span>
-            <span class="text-xs font-semibold text-emerald-600 flex items-center gap-1">
-              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i> Sin cobros periódicos
-            </span>
-          </div>
-
+        <div class="space-y-2">
           <div>
-            <h3 class="text-lg sm:text-xl font-black text-gray-900">Plan visitante</h3>
+            <h3 class="text-lg sm:text-xl font-black text-gray-900">¿Necesitas más cupos o mayor visibilidad?</h3>
             <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-xl leading-relaxed">
-              Hasta 0 propiedades activas. Usás 0. El plan no cambia tu tipo de cuenta.
+              Aumenta tu plan o cámbiate cuando lo necesites para publicar más propiedades y acceder a beneficios para agentes y agencias.
             </p>
           </div>
-
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-gray-600 font-medium pt-1">
-            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i> Búsqueda y filtros ilimitados</span>
-            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i> Guardar favoritos y alertas</span>
-            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i> Contacto directo con anunciantes</span>
-          </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 shrink-0">
-          <div class="text-left md:text-right">
-            <div class="text-2xl font-black text-gray-900 tracking-tight">Gratis</div>
-            <div class="text-xs text-gray-400 font-medium">Acceso ilimitado</div>
-          </div>
-
+        <div class="flex items-center gap-3 shrink-0">
           <a 
             href="planes.html" 
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200/90 hover:border-primary hover:bg-orange-50/50 bg-white text-xs sm:text-sm font-bold text-gray-800 hover:text-primary shadow-2xs transition-all cursor-pointer"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs sm:text-sm font-bold shadow-2xs hover:shadow-sm transition-all cursor-pointer whitespace-nowrap"
           >
-            <span>Ver planes y cambiar</span>
+            <span>Cambiar o aumentar plan</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </a>
         </div>
@@ -1214,7 +1193,7 @@
               <li><a href="#" class="hover:text-primary transition-colors">Trabaja con nosotros</a></li>
               <li><a href="#" class="hover:text-primary transition-colors">Prensa</a></li>
               <li><a href="planes.html" class="hover:text-primary transition-colors">Precios y Planes</a></li>
-              <li><a href="planes.html" class="hover:text-primary transition-colors">Publica tu propiedad</a></li>
+              <li><a href="publicar.html" class="hover:text-primary transition-colors">Publica tu propiedad</a></li>
               <li><a href="contacto.html" class="hover:text-primary transition-colors">Contacto</a></li>
             </ul>
           </div>
@@ -1339,7 +1318,7 @@
       const heroRole = document.getElementById("hero-display-role");
       if (heroName) heroName.innerText = displayName;
       if (heroEmail) heroEmail.innerText = displayEmail;
-      if (heroRole) heroRole.innerText = `Plan ${user.role || "Visitante"}`;
+      if (heroRole) heroRole.innerText = (user.role && user.role.toLowerCase() !== "visitante") ? user.role : "Cuenta verificada";
       if (heroAvatar) heroAvatar.innerText = displayName.charAt(0).toUpperCase();
       if (settingsEmail) settingsEmail.innerText = displayEmail;
 
@@ -1403,7 +1382,178 @@
       }
 
       // Actualizar Barra de Progreso y Tareas de Completar Perfil
+      renderPlanAndPropertiesUI(user);
       updateProfileCompletion();
+    }
+
+    const ACCOUNT_PLANS = {
+      'sin-plan': { name: 'Visitante', label: 'Plan visitante', quota: 0, monthly: 'Gratis', annual: 'Gratis', sub: 'Gratis permanente' },
+      'pixel': { name: 'Pixel', label: 'Plan Pixel', quota: 3, monthly: '$8.99/mes', annual: '$7.19/mes', sub: 'Hasta 3 propiedades' },
+      'enfoque': { name: 'Enfoque', label: 'Plan Enfoque', quota: 15, monthly: '$19.99/mes', annual: '$15.99/mes', sub: 'Hasta 15 propiedades' },
+      'prisma': { name: 'Prisma', label: 'Plan Prisma', quota: 50, monthly: '$35.99/mes', annual: '$28.79/mes', sub: 'Hasta 50 propiedades' },
+      'vision': { name: 'Vision', label: 'Plan Vision', quota: 100, monthly: '$50.00/mes', annual: '$40.00/mes', sub: 'Hasta 100 propiedades' }
+    };
+
+    function getPublishedProperties() {
+      try {
+        const raw = localStorage.getItem('enkapta_user_properties');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function deletePublishedProperty(propId) {
+      const list = getPublishedProperties().filter(p => p.id !== propId);
+      localStorage.setItem('enkapta_user_properties', JSON.stringify(list));
+      const user = getAuthUser() || ROGER_USER;
+      user.properties = list.map(p => p.id);
+      localStorage.setItem('enkapta_user_data', JSON.stringify(user));
+      renderPlanAndPropertiesUI(user);
+      updateProfileCompletion();
+      showToast('Propiedad eliminada');
+    }
+
+    function handleLoadDemoProperties() {
+      if (typeof EnkaptaStats !== 'undefined') {
+        EnkaptaStats.loadDemoProperties();
+        const user = getAuthUser() || ROGER_USER;
+        renderPlanAndPropertiesUI(user);
+        updateProfileCompletion();
+        showToast('3 propiedades de ejemplo cargadas');
+      }
+    }
+
+    function renderPlanAndPropertiesUI(user) {
+      const props = (typeof EnkaptaStats !== 'undefined') ? EnkaptaStats.getUserProperties() : getPublishedProperties();
+      const usedCount = props.length;
+      const activeCount = props.filter(p => p.status !== 'paused').length;
+
+      const heroRole = document.getElementById('hero-display-role');
+      if (heroRole) {
+        const cleanRole = (user && user.role && user.role.toLowerCase() !== 'visitante') ? user.role : 'Cuenta verificada';
+        heroRole.textContent = cleanRole;
+      }
+
+      // Mostrar botones de "Ver mis estadísticas" SOLO cuando hay al menos 1 propiedad cargada
+      const topStatsBtn = document.getElementById('btn-view-my-stats');
+      const secStatsBtn = document.getElementById('btn-section-my-stats');
+      if (topStatsBtn) {
+        if (usedCount > 0) {
+          topStatsBtn.classList.remove('hidden');
+          topStatsBtn.classList.add('flex');
+        } else {
+          topStatsBtn.classList.add('hidden');
+          topStatsBtn.classList.remove('flex');
+        }
+      }
+      if (secStatsBtn) {
+        if (usedCount > 0) {
+          secStatsBtn.classList.remove('hidden');
+          secStatsBtn.classList.add('inline-flex');
+        } else {
+          secStatsBtn.classList.add('hidden');
+          secStatsBtn.classList.remove('inline-flex');
+        }
+      }
+
+      const statPropsQuota = document.getElementById('stat-props-quota');
+      if (statPropsQuota) {
+        statPropsQuota.textContent = `${activeCount} ${activeCount === 1 ? 'propiedad' : 'propiedades'}`;
+      }
+
+      const subtitle = document.getElementById('my-properties-subtitle');
+      if (subtitle) {
+        subtitle.textContent = usedCount > 0
+          ? `${activeCount} ${activeCount === 1 ? 'propiedad activa' : 'propiedades activas'} de ${usedCount} ${usedCount === 1 ? 'cargada' : 'cargadas'}.`
+          : 'Aún no tienes propiedades publicadas.';
+      }
+
+      const grid = document.getElementById('my-properties-grid');
+      const emptyState = document.getElementById('my-properties-empty');
+      if (!grid || !emptyState) return;
+
+      if (props.length > 0) {
+        emptyState.classList.add('hidden');
+        grid.classList.remove('hidden');
+        grid.innerHTML = props.map(p => {
+          const priceStr = (Number(p.price) || 0).toLocaleString('de-DE');
+          const loc = [p.state, p.municipality || p.city].filter(Boolean).join(' • ') || 'Venezuela';
+          const badge = p.category === 'Alquiler' ? 'En alquiler' : (p.category === 'Alquiler temporal' ? 'Temporal' : 'En venta');
+          const statusMeta = (typeof EnkaptaStats !== 'undefined')
+            ? EnkaptaStats.getStatusMeta(p)
+            : { label: 'Activa', badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80', dotClass: 'bg-emerald-500' };
+          const quickStats = (typeof EnkaptaStats !== 'undefined') ? EnkaptaStats.getPropertyStats(p, 30) : null;
+
+          return `
+            <div class="bg-white rounded-2xl overflow-hidden border border-gray-200/90 shadow-2xs hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300 group flex flex-col">
+              <div class="relative h-48 overflow-hidden bg-gray-100">
+                <img src="${p.cover || 'assets/properties/fav-apto.jpg'}" alt="${p.title}" class="w-full h-full object-cover" />
+                <div class="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap pr-12">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-primary text-white shadow-sm">${badge}</span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 backdrop-blur-sm text-gray-800 shadow-sm">
+                    <span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>
+                    ${statusMeta.label}
+                  </span>
+                </div>
+                <button type="button" onclick="deletePublishedProperty('${p.id}')" title="Eliminar propiedad" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-red-50 text-gray-500 hover:text-red-600 flex items-center justify-center shadow-sm cursor-pointer transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-gray-900 line-clamp-1 mb-1" title="${p.title}">${p.title}</h3>
+                  <div class="flex items-center gap-1 text-xs text-gray-500 mb-2">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary shrink-0"></i>
+                    <span class="truncate">${loc}</span>
+                  </div>
+                  <div class="text-xl font-black text-primary">USD ${priceStr}</div>
+                </div>
+
+                ${quickStats ? `
+                <div class="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-xl bg-gray-50/90 border border-gray-100 text-center">
+                  <div>
+                    <div class="text-xs font-extrabold text-gray-900">${EnkaptaStats.formatNumber(quickStats.impressions)}</div>
+                    <div class="text-[10px] font-semibold text-gray-400">Impresiones</div>
+                  </div>
+                  <div class="border-x border-gray-200/70">
+                    <div class="text-xs font-extrabold text-gray-900">${EnkaptaStats.formatNumber(quickStats.favorites)}</div>
+                    <div class="text-[10px] font-semibold text-gray-400">Favoritos</div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-extrabold text-primary">${EnkaptaStats.formatNumber(quickStats.contactsTotal)}</div>
+                    <div class="text-[10px] font-semibold text-gray-400">Contactos</div>
+                  </div>
+                </div>
+                ` : ''}
+
+                <div class="space-y-3">
+                  <div class="pt-2.5 border-t border-gray-100 flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600 font-bold">
+                    ${p.rooms ? `<span class="flex items-center gap-1"><i data-lucide="bed" class="w-3.5 h-3.5 text-primary"></i>${p.rooms} hab.</span>` : ''}
+                    ${p.baths ? `<span class="flex items-center gap-1"><i data-lucide="bath" class="w-3.5 h-3.5 text-primary"></i>${p.baths} baños</span>` : ''}
+                    ${p.area ? `<span class="flex items-center gap-1"><i data-lucide="ruler" class="w-3.5 h-3.5 text-primary"></i>${p.area} m²</span>` : ''}
+                  </div>
+
+                  <a
+                    href="estadisticas-propiedad.html?id=${encodeURIComponent(p.id)}"
+                    class="w-full h-10 px-3.5 rounded-xl border border-gray-200 bg-white hover:border-primary/50 hover:bg-orange-50/50 text-gray-800 hover:text-primary text-xs sm:text-[13px] font-semibold flex items-center justify-between transition-all cursor-pointer group/stats"
+                  >
+                    <span class="inline-flex items-center gap-2">
+                      <i data-lucide="line-chart" stroke-width="1.8" class="w-4 h-4 text-gray-400 group-hover/stats:text-primary transition-colors"></i>
+                      <span>Ver estadísticas</span>
+                    </span>
+                    <i data-lucide="arrow-up-right" stroke-width="1.8" class="w-4 h-4 text-gray-400 group-hover/stats:text-primary group-hover/stats:translate-x-0.5 group-hover/stats:-translate-y-0.5 transition-all"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      } else {
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+      }
     }
 
     // =========================================================================
@@ -1485,7 +1635,8 @@
       const hasBio = !!(bioVal && bioVal !== "");
       const phoneVal = (user.phone || realtor.phone || "").trim();
       const hasPhone = !!(phoneVal && phoneVal !== "");
-      const hasProperty = !!(user.properties && user.properties.length > 0) || (realtor.propertyCount > 0);
+      const savedProps = getPublishedProperties();
+      const hasProperty = savedProps.length > 0 || !!(user.properties && user.properties.length > 0) || (realtor.propertyCount > 0);
 
       const tasks = [
         { id: 'avatar', done: hasAvatar, step: 1, doneLabel: 'Foto lista', pendingLabel: 'Subir foto' },
@@ -1932,7 +2083,7 @@
     }
 
     function openPublishModal() {
-      window.location.href = "planes.html";
+      window.location.href = "publicar.html";
     }
 
     function removeFavorite(btn) {

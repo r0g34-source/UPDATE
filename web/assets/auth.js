@@ -3,8 +3,8 @@
 const ROGER_USER = {
   name: "Roger",
   email: "rogeralejandroquijadaavilera@gmail.com",
-  role: "Visitante",
-  plan: "Plan visitante",
+  role: "Cuenta verificada",
+  plan: "Cuenta verificada",
   verified: true,
   shortEmail: "rogeralejandroqu..."
 };
@@ -21,7 +21,14 @@ function getAuthUser() {
   try {
     const saved = localStorage.getItem("enkapta_user_data");
     if (saved) {
-      return { ...ROGER_USER, ...JSON.parse(saved) };
+      const merged = { ...ROGER_USER, ...JSON.parse(saved) };
+      if (!merged.role || merged.role.toLowerCase() === "visitante") {
+        merged.role = "Cuenta verificada";
+      }
+      if (!merged.plan || merged.plan.toLowerCase().includes("visitante")) {
+        merged.plan = "Cuenta verificada";
+      }
+      return merged;
     }
   } catch (e) {}
   return ROGER_USER;
@@ -122,7 +129,7 @@ function getRealtorProfile(requestedSlug = null) {
       name: authUser.name || "Roger",
       slug: authUser.slug || "roger",
       email: authUser.email || "rogeralejandroquijadaavilera@gmail.com",
-      role: authUser.role || "Visitante",
+      role: (authUser.role && authUser.role.toLowerCase() !== "visitante") ? authUser.role : "Cuenta verificada",
       agency: authUser.agency || "",
       legalAgency: authUser.agency || "",
       title: authUser.title || "Asesor Inmobiliario",
